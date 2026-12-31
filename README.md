@@ -5,7 +5,8 @@
 새 게임의 모바일 화면·터치 조작·안전 영역·시각 정렬 기준은 [GAME_UI_GUIDELINES.md](GAME_UI_GUIDELINES.md)를 따릅니다.
 
 - 모음집 첫 화면: `index.html`
-- 첫 번째 게임: `games/dinosaur-rescue/index.html`
+- 첫 번째 게임: `games/dinosaur-rescue/index.html` (공룡알 대소동)
+- 두 번째 게임: `games/egg-catch/index.html` (받아라! 공룡알, 첫 스테이지)
 
 ## 로컬 실행
 
@@ -15,6 +16,6 @@
 
 ## GitHub Pages 공개
 
-이 저장소의 **Settings → Pages → Build and deployment**에서 **Deploy from a branch**를 선택하고, `main` 브랜치의 `/(root)`를 게시 소스로 지정하세요. 배포가 끝나면 모음집은 `https://usesang.github.io/games-uncle-made/`, 공룡 게임은 `https://usesang.github.io/games-uncle-made/games/dinosaur-rescue/`에서 열립니다.
+이 저장소의 **Settings → Pages → Build and deployment**에서 **Deploy from a branch**를 선택하고, `main` 브랜치의 `/(root)`를 게시 소스로 지정하세요. 배포가 끝나면 모음집은 `https://usesang.github.io/games-uncle-made/`, 공룡 게임은 `https://usesang.github.io/games-uncle-made/games/dinosaur-rescue/`, 공룡알 받기 게임은 `https://usesang.github.io/games-uncle-made/games/egg-catch/`에서 열립니다.
 
 새 게임은 `games/새-게임-이름/` 폴더에 넣고 루트 `index.html`에 카드 링크를 추가하면 됩니다. 이 저장소에는 어린이의 원본 사진을 넣지 마세요. 공개용 캐릭터 그림과 게임 파일만 배포합니다.
