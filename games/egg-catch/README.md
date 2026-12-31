@@ -43,6 +43,6 @@
 
 ## 그림, 음악, 글꼴
 
-- 캐릭터 그림은 첫 게임의 공개용 시안을 참고해 이미지 생성 도구로 새로 그렸습니다. 아기 공룡은 첫 게임의 그림을 다시 썼습니다. 사진은 들어 있지 않습니다.
+- 주안이, 시안이, 아빠의 얼굴은 첫 게임의 공개용 시안을 기준으로 맞췄습니다. 새 자세를 그릴 때도 `games/dinosaur-rescue/assets/concepts/`의 시안을 참고 그림으로 넣어 같은 사람으로 보이게 합니다. 아빠 단추 얼굴은 그 시안에서 그대로 잘랐고, 아기 공룡은 첫 게임의 그림을 다시 썼습니다.
 - 배경 음악은 `tools/make_egg_catch_bgm.mjs`로 만든 33초짜리 오리지널 곡입니다. 다시 만들려면 `node tools/make_egg_catch_bgm.mjs --ffmpeg <ffmpeg 경로>`를 실행합니다.
 - 글꼴은 [주아체](https://github.com/google/fonts/tree/main/ofl/jua)를 줄인 것이며 SIL Open Font License 1.1을 따릅니다. 전문은 `assets/fonts/OFL.txt`에 있습니다.

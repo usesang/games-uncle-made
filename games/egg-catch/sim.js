@@ -342,7 +342,7 @@
         }
       } else if (dad.state === 'catch') {
         dad.egg.x += (dad.x - dad.egg.x) * Math.min(1, dt * 18);
-        dad.egg.y += (DAD_HAND_Y - 8 - dad.egg.y) * Math.min(1, dt * 18);
+        dad.egg.y += (DAD_HAND_Y - 20 - dad.egg.y) * Math.min(1, dt * 18);
         if (dad.t > 0.55) {
           const nest = nearestNest(dad.x);
           const egg = dad.egg;
