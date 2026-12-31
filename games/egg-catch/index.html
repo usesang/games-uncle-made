@@ -52,6 +52,13 @@
       </div>
     </section>
 
+    <section id="mapScreen" class="map-screen" aria-labelledby="mapTitle" inert>
+      <h2 id="mapTitle">어디로 갈까요?</h2>
+      <div id="mapList" class="map-list"></div>
+      <button id="mapBack" class="pill-link" type="button">← 처음 화면</button>
+    </section>
+    <p id="wait" class="loading wait" role="status" hidden></p>
+
     <section id="card" class="card-screen" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden>
       <div class="card">
         <div id="stars" class="stars" role="img" aria-label="" hidden></div>
@@ -59,9 +66,9 @@
         <p id="cardText"></p>
         <button id="cardMain" class="main-button" type="button"></button>
         <div class="card-links">
-          <button id="cardRestart" type="button">처음부터</button>
+          <button id="cardRestart" type="button">이 단계 다시</button>
           <button type="button" data-sound>소리 끄기</button>
-          <button id="cardTitleButton" type="button">방식 바꾸기</button>
+          <button id="cardTitleButton" type="button">그만하기</button>
           <a href="../../">모음집</a>
         </div>
       </div>

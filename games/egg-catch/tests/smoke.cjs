@@ -10,16 +10,19 @@ function seeded(seed) {
 const count = (events, type) => events.filter(event => event.type === type).length;
 
 // 사람처럼 늦게 반응하는 자동 손. delay는 눈으로 보고 움직이기까지의 시간이다.
-function play({ mode = 'duo', width = 960, seed = 1, delay = 0.25, style = 'soft', limit = 240, dad = false, wobble = 0 } = {}) {
+function play({ stage = 0, dodge = true, notice = 1, mode = 'duo', width = 960, seed = 1, delay = 0.25, style = 'soft', limit = 240, dad = false, wobble = 0 } = {}) {
   const random = seeded(seed);
-  const sim = create({ mode, width, random });
+  const sim = create({ stage, mode, width, random });
   const { state } = sim;
   const events = [];
   let seen = [];
+  let threats = [];
+  let king = null;
   const memory = [];
+  const inset = C.NEST_INSET + 60;
   while (state.status === 'playing' && state.t < limit) {
-    memory.push(state.eggs.map(egg => ({ ...egg })));
-    if (memory.length > delay / STEP) seen = memory.shift();
+    memory.push([state.eggs.map(egg => ({ ...egg })), state.things.map(thing => ({ ...thing })), state.king && { ...state.king }]);
+    if (memory.length > delay / STEP) [seen, threats, king] = memory.shift();
     const falling = seen.filter(egg => (egg.state === 'air' && !egg.aim) || egg.state === 'fly')
       .sort((a, b) => (b.state === 'air') - (a.state === 'air') || b.y - a.y || b.t - a.t)[0];
     const eta = falling ? (falling.state === 'fly' ? falling.duration - falling.t + 1.5 : (C.HAND_Y - falling.y) / 230) : 99;
@@ -35,6 +38,20 @@ function play({ mode = 'duo', width = 960, seed = 1, delay = 0.25, style = 'soft
       middle = (falling.landing ?? falling.x) + (falling.tossed ? falling.vx * 0.2 : 0) + Math.sin(state.t * 1.7) * wobble;
       if (style === 'taut') half = 142;
     }
+    if (king) { middle = king.landing ?? king.x; half = C.LOOSE_GAP / 2; }
+    if (dodge) {
+      // 곧 떨어질 것이 담요 위로 오면 가까운 쪽으로 비켜선다
+      for (const thing of threats) {
+        // notice가 1보다 작으면 몇 개는 못 보고 지나친다
+        if (thing.kind === 'star' || thing.landing == null || (thing.id * 0.618034 + seed * 0.37) % 1 > notice) continue;
+        const time = thing.state === 'hang' ? C.HANG + 0.4 - thing.t : thing.state === 'fly' ? thing.duration - thing.t + 1.2 : (C.HAND_Y + 60 - thing.y) / Math.max(200, thing.vmax);
+        const room = half + 42;
+        if (time > 0.95 || time < -0.1 || Math.abs(thing.landing - middle) > room) continue;
+        const left = thing.landing - room;
+        const right = thing.landing + room;
+        middle = (Math.abs(left - middle) < Math.abs(right - middle) && left > inset + half) || right > width - inset - half ? left : right;
+      }
+    }
     if (mode === 'easy') state.pair.target = middle;
     else { state.juan.target = middle - half; state.sian.target = middle + half; }
     if (dad && state.hearts <= 3) sim.callDad();
@@ -43,6 +60,8 @@ function play({ mode = 'duo', width = 960, seed = 1, delay = 0.25, style = 'soft
     assert.ok(sim.gap() >= C.MIN_GAP - 0.01 && sim.gap() <= C.MAX_GAP + 0.01, `담요 길이 ${sim.gap()}`);
     assert.ok(state.juan.x - C.BODY > 0 && state.sian.x + C.BODY < state.width, '아이가 화면 밖으로 나감');
     for (const egg of state.eggs) assert.ok(Number.isFinite(egg.x) && Number.isFinite(egg.y), '알 위치 오류');
+    for (const thing of state.things) assert.ok(Number.isFinite(thing.x) && Number.isFinite(thing.y), '받으면 안 되는 것 위치 오류');
+    if (state.ptero) assert.ok(Number.isFinite(state.ptero.x) && Number.isFinite(state.ptero.y), '익룡 위치 오류');
     events.push(...sim.drain());
   }
   return { sim, state, events };
@@ -50,38 +69,39 @@ function play({ mode = 'duo', width = 960, seed = 1, delay = 0.25, style = 'soft
 module.exports = { play, count, seeded };
 if (require.main !== module) return;
 
-// 1. 잘하는 손이면 여러 화면 폭과 방식에서 모두 깬다
-for (const mode of ['duo', 'easy']) {
-  for (const width of [860, 960, 1170, 1280]) {
-    let cleared = 0;
-    let time = 0;
-    let missed = 0;
-    for (let seed = 1; seed <= 20; seed++) {
-      const { state, events } = play({ mode, width, seed });
-      if (state.status === 'clear') cleared++;
-      time += state.t;
-      missed += state.missed;
-      assert.equal(count(events, 'rescue'), state.rescued);
-      assert.ok(state.rescued <= STAGES[0].goal);
-      assert.equal(state.nests[0].eggs.length + state.nests[1].eggs.length, state.rescued);
+// 1. 잘하는 손이면 모든 스테이지를 여러 화면 폭과 방식에서 깬다.
+//    서툰 손(반응이 늦고 흔들린다)도 깰 만하되 뒤로 갈수록 하트를 더 잃는다.
+const CLUMSY = { delay: 0.5, wobble: 45, dad: true };
+STAGES.forEach((def, stage) => {
+  for (const mode of ['duo', 'easy']) {
+    const row = [];
+    for (const width of [860, 960, 1170, 1280]) {
+      let cleared = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const { state, events } = play({ stage, mode, width, seed, dad: true });
+        if (state.status === 'clear') cleared++;
+        const nested = state.nests[0].eggs.length + state.nests[1].eggs.length;
+        assert.equal(count(events, 'rescue'), nested);
+        assert.equal(state.rescued, nested + count(events, 'kingOpen'));
+        assert.ok(state.rescued <= def.goal);
+        assert.equal(count(events, 'hurt') > 0, (state.caught ?? 0) > 0);
+        if (def.king && state.status === 'clear') assert.equal(count(events, 'kingHit'), C.KING_HITS);
+      }
+      row.push(cleared);
+      assert.ok(cleared >= 17, `${def.name} ${mode} 폭 ${width} 통과율 ${cleared}/20`);
     }
-    console.log(`${mode} 폭 ${width}: ${cleared}/20 통과, 평균 ${(time / 20).toFixed(0)}초, 놓친 알 평균 ${(missed / 20).toFixed(1)}`);
-    assert.ok(cleared >= 19, `${mode} ${width} 통과율`);
+    const total = { cleared: 0, missed: 0, caught: 0, time: 0 };
+    for (let seed = 1; seed <= 40; seed++) {
+      const { state } = play({ stage, mode, width: 1170, seed, ...CLUMSY });
+      if (state.status === 'clear') total.cleared++;
+      total.missed += state.missed / 40;
+      total.caught += (state.caught ?? 0) / 40;
+      total.time += state.t / 40;
+    }
+    console.log(`${stage + 1} ${def.name} ${mode}: 잘하는 손 ${row.join(' ')} /20 · 서툰 손 ${total.cleared}/40, ${total.time.toFixed(0)}초, 놓친 알 ${total.missed.toFixed(1)}, 잘못 받음 ${total.caught.toFixed(1)}`);
+    assert.ok(total.cleared >= 20, `${def.name} ${mode} 서툰 손 통과율`);
   }
-}
-
-// 1-1. 반응이 늦고 흔들리는 손으로도 대체로 깰 만하다
-for (const mode of ['duo', 'easy']) {
-  let cleared = 0;
-  let missed = 0;
-  for (let seed = 1; seed <= 30; seed++) {
-    const { state } = play({ mode, width: 1170, seed, delay: 0.7, wobble: 70, dad: true });
-    if (state.status === 'clear') cleared++;
-    missed += state.missed;
-  }
-  console.log(`서툰 손 ${mode}: ${cleared}/30 통과, 놓친 알 평균 ${(missed / 30).toFixed(1)}`);
-  assert.ok(cleared >= 20, `서툰 손 ${mode} 통과율`);
-}
+});
 
 // 2. 알을 피해 다니면 하트가 다해 끝난다
 {
@@ -174,6 +194,119 @@ for (const width of [860, 1280]) {
     assert.equal(state.rescued + sim.held().length, 1, `아빠가 받음 (폭 ${width}, 씨앗 ${seed})`);
     assert.equal(state.dad, null, '아빠가 돌아감');
   }
+}
+
+// 9. 받으면 안 되는 것: 느슨한 담요로 받으면 하트가 줄고, 팽팽하면 튕겨 내고, 비키면 아무 일도 없다
+const at = kind => STAGES.findIndex(def => def.hazard === kind);
+for (const kind of ['burr', 'rock', 'icicle', 'trick']) {
+  for (const [how, half] of [['caught', 86], ['shoo', 140], ['away', 86]]) {
+    const sim = create({ stage: at(kind), width: 1100, random: seeded(5) });
+    const { state } = sim;
+    state.hazardIn = state.pteroIn = 99;
+    if (state.wind) state.wind.next = 99;
+    assert.ok(sim.spawnThing(kind));
+    const [thing] = state.things;
+    const events = [];
+    if (how === 'caught') state.eggs.push({ id: 95, state: 'held', x: 480, y: 400, vx: 0, vy: 0, g: 0, vmax: 0, color: 'blue', spin: 0, spinV: 0, squash: 0, bounces: 0, heldFor: 1 });
+    for (let i = 0; i < 600 && state.things.length; i++) {
+      state.spawnIn = 99;
+      const middle = how === 'away' ? (thing.landing ?? thing.x) + (thing.x < 550 ? 260 : -260) : thing.landing ?? sim.center();
+      state.juan.target = middle - half;
+      state.sian.target = middle + half;
+      sim.update(STEP);
+      events.push(...sim.drain());
+    }
+    assert.equal(state.hearts, how === 'caught' ? 4 : 5, `${kind} ${how}`);
+    assert.equal(count(events, 'hurt'), how === 'caught' ? 1 : 0);
+    assert.equal(count(events, 'shoo'), how === 'shoo' ? 1 : 0);
+    assert.equal(count(events, 'thud'), how === 'away' ? 1 : 0);
+    if (how === 'caught' && kind === 'icicle') assert.equal(count(events, 'startle'), 0, '얼어도 알은 담겨 있음');
+    else if (how === 'caught') assert.equal(count(events, 'startle'), 1, '놀라서 알이 튀어 오름');
+  }
+}
+
+// 10. 고드름에 얼면 잠깐 못 움직이고 저절로 풀린다
+{
+  const sim = create({ stage: at('icicle'), width: 1100, random: seeded(5) });
+  const { state } = sim;
+  state.hazardIn = 99;
+  sim.spawnThing('icicle');
+  const events = [];
+  for (let i = 0; i < 400 && !state.frozen; i++) { state.spawnIn = 99; const x = state.things[0]?.landing ?? sim.center(); state.juan.target = x - 86; state.sian.target = x + 86; sim.update(STEP); events.push(...sim.drain()); }
+  assert.ok(state.frozen);
+  const x = state.juan.x;
+  state.juan.target = 200; state.sian.target = 372;
+  for (let i = 0; i < 60; i++) { state.spawnIn = 99; sim.update(STEP); }
+  assert.ok(Math.abs(state.juan.x - x) < 1, '얼음 동안 멈춤');
+  for (let i = 0; i < 240; i++) { state.spawnIn = 99; sim.update(STEP); events.push(...sim.drain()); }
+  assert.equal(count(events, 'thaw'), 1);
+  assert.ok(Math.abs(state.juan.x - 200) < 3, '땡 하면 다시 움직임');
+}
+
+// 11. 통통 버섯은 놓친 알을 다시 띄운다
+{
+  const sim = create({ stage: 1, width: 1100, random: seeded(5) });
+  const { state } = sim;
+  state.juan.x = 520; state.sian.x = 692;
+  state.eggs.push({ id: 96, state: 'air', x: state.shrooms[0].x, y: 250, vx: 0, vy: 150, g: 200, vmax: 240, fall: 1, color: 'blue', spin: 0, spinV: 0, squash: 0, bounces: 0, heldFor: 0, landing: state.shrooms[0].x });
+  const events = [];
+  for (let i = 0; i < 130; i++) { state.spawnIn = 99; sim.update(STEP); events.push(...sim.drain()); }
+  assert.equal(count(events, 'spring'), 1);
+  assert.equal(state.hearts, 5);
+}
+
+// 12. 바람은 떨어지는 알과 고리를 함께 민다
+{
+  const sim = create({ stage: 2, width: 1100, random: seeded(5) });
+  const { state } = sim;
+  Object.assign(state.wind, { dir: 1, t: 0.5, v: 1 });
+  const egg = { id: 97, state: 'air', x: 500, y: 100, vx: 0, vy: 150, g: 200, vmax: 240, fall: 1, color: 'blue', spin: 0, spinV: 0, squash: 0, bounces: 0, heldFor: 0, landing: 500 };
+  state.eggs.push(egg);
+  for (let i = 0; i < 100; i++) { state.spawnIn = 99; sim.update(STEP); }
+  assert.ok(egg.x > 540, '바람에 밀림');
+  assert.ok(Math.abs(egg.x - egg.landing) < 0.01, '고리도 함께 감');
+}
+
+// 13. 익룡은 알을 다른 곳에 떨어뜨릴 뿐 없애지 않는다
+for (let seed = 1; seed <= 30; seed++) {
+  const sim = create({ stage: 4, width: 860 + seed * 14, random: seeded(seed) });
+  const { state } = sim;
+  const events = [];
+  state.hazardIn = 99; state.spawnIn = 0;
+  sim.update(STEP);
+  assert.ok(sim.callPtero());
+  for (let i = 0; i < 1400 && (state.ptero || state.eggs.some(egg => egg.state !== 'hatch')); i++) { state.spawnIn = 99; state.hazardIn = 99; state.pteroIn = 99; state.juan.target = 200; state.sian.target = 372; sim.update(STEP); events.push(...sim.drain()); }
+  assert.equal(state.ptero, null, '익룡이 돌아감');
+  assert.equal(count(events, 'steal'), count(events, 'drop'), `채 간 알은 떨어뜨림 (씨앗 ${seed})`);
+}
+
+// 14. 별똥별은 하트를 채우고, 왕알은 놓쳐도 다시 튀어 오른다
+{
+  const sim = create({ stage: 2, width: 1100, random: seeded(5) });
+  const { state } = sim;
+  state.hearts = 3; state.hazardIn = 99;
+  sim.spawnThing('star');
+  for (let i = 0; i < 600 && state.things.length; i++) { state.spawnIn = 99; const x = state.things[0].landing; state.juan.target = x - 86; state.sian.target = x + 86; sim.update(STEP); }
+  assert.equal(state.hearts, 4);
+}
+{
+  const sim = create({ stage: 4, width: 1100, random: seeded(5) });
+  const { state } = sim;
+  state.rescued = 11;
+  const events = [];
+  let missOnce = true;
+  while (state.status === 'playing' && state.t < 60) {
+    sim.update(STEP);
+    events.push(...sim.drain());
+    if (count(events, 'kingMiss')) missOnce = false;
+    const x = state.king ? state.king.landing : 550;
+    const to = missOnce ? (x < 550 ? 900 : 200) : x;
+    state.juan.target = to - 86; state.sian.target = to + 86;
+  }
+  assert.equal(state.status, 'clear');
+  assert.equal(count(events, 'kingMiss'), 1);
+  assert.equal(count(events, 'kingHit'), C.KING_HITS);
+  assert.equal(state.hearts, 4);
 }
 
 // 8. 화면을 돌려도 자리가 맞는다

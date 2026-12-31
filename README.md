@@ -6,7 +6,7 @@
 
 - 모음집 첫 화면: `index.html`
 - 첫 번째 게임: `games/dinosaur-rescue/index.html` (공룡알 대소동)
-- 두 번째 게임: `games/egg-catch/index.html` (받아라! 공룡알, 첫 스테이지)
+- 두 번째 게임: `games/egg-catch/index.html` (받아라! 공룡알, 다섯 스테이지)
 
 ## 로컬 실행
 

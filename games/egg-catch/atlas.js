@@ -1,8 +1,8 @@
-// 그림 시트(assets/atlas.webp)에서 각 그림이 있는 자리.
+// 그림 시트에서 각 그림이 있는 자리. sheet: 1은 2단계부터 쓰는 둘째 시트다.
 // x, y, w, h는 화소이고 uw, uh, foot, near, far, c는 게임 안의 단위다.
 // foot은 발바닥, near와 far는 담요를 쥔 앞손과 뒷손, c는 몸의 중심이다.
 window.EGG_CATCH_ATLAS = {
-  image: 'assets/atlas.webp',
+  images: ['assets/atlas.webp', 'assets/atlas-more.webp'],
   frames: {
     baby0: { x: 445, y: 1669, w: 174, h: 217, uw: 59.91, uh: 74.85, foot: 74.57 },
     baby1: { x: 816, y: 1669, w: 199, h: 208, uw: 68.59, uh: 71.58, foot: 71.3 },
@@ -33,5 +33,25 @@ window.EGG_CATCH_ATLAS = {
     sian3: { x: 1049, y: 1236, w: 263, h: 427, uw: 90.72, uh: 147.31, foot: 146.71, near: [30.84,79.34], far: [11.38,73.65] },
     sian4: { x: 1595, y: 1236, w: 268, h: 402, uw: 92.51, uh: 138.62, foot: 138.02 },
     sian5: { x: 785, y: 1236, w: 260, h: 428, uw: 89.52, uh: 147.6, foot: 147.01, near: [27.84,79.34], far: [7.19,73.65] },
+    burr: { x: 1630, y: 1002, w: 204, h: 203, sheet: 1, uw: 63.73, uh: 63.56, foot: 63.22 },
+    egg_crystal: { x: 1446, y: 1002, w: 180, h: 224, sheet: 1, uw: 56.32, uh: 70, foot: 69.65 },
+    icicle: { x: 1659, y: 595, w: 202, h: 333, sheet: 1, uw: 63.08, uh: 104.1, foot: 103.59 },
+    king: { x: 401, y: 595, w: 281, h: 362, sheet: 1, uw: 96.76, uh: 124.71, foot: 124.12 },
+    kingCrack: { x: 686, y: 595, w: 281, h: 362, sheet: 1, uw: 97.06, uh: 124.71, foot: 124.12 },
+    kingShell: { x: 941, y: 1002, w: 284, h: 236, sheet: 1, uw: 97.94, uh: 81.47, foot: 80.88 },
+    mama0: { x: 1076, y: 2, w: 661, h: 486, sheet: 1, uw: 347.89, uh: 255.79, foot: 254.74 },
+    mama1: { x: 971, y: 595, w: 684, h: 340, sheet: 1, uw: 360, uh: 178.95, foot: 177.89 },
+    pillar2: { x: 2, y: 2, w: 265, h: 589, sheet: 1, uw: 91.33, uh: 203.08, foot: 202.54 },
+    pillar3: { x: 271, y: 2, w: 262, h: 589, sheet: 1, uw: 90.35, uh: 203.08, foot: 202.55 },
+    pillar4: { x: 537, y: 2, w: 266, h: 589, sheet: 1, uw: 91.67, uh: 203.08, foot: 202.54 },
+    pillar5: { x: 807, y: 2, w: 265, h: 589, sheet: 1, uw: 91.31, uh: 203.08, foot: 202.54 },
+    ptero0: { x: 2, y: 595, w: 395, h: 403, sheet: 1, uw: 143.64, uh: 146.55, foot: 145.82 },
+    ptero1: { x: 2, y: 1002, w: 423, h: 315, sheet: 1, uw: 153.82, uh: 114.55, foot: 113.82 },
+    rex0: { x: 429, y: 1002, w: 267, h: 274, sheet: 1, uw: 92.2, uh: 94.39, foot: 93.9 },
+    rex1: { x: 700, y: 1002, w: 237, h: 251, sheet: 1, uw: 81.71, uh: 86.59, foot: 86.1 },
+    rock: { x: 1229, y: 1002, w: 213, h: 234, sheet: 1, uw: 66.61, uh: 73.21, foot: 72.86 },
+    shroom: { x: 2, y: 1321, w: 297, h: 196, sheet: 1, uw: 102.5, uh: 67.5, foot: 67.05 },
+    star: { x: 451, y: 1321, w: 270, h: 173, sheet: 1, uw: 84.53, uh: 54.15, foot: 53.77 },
+    trick: { x: 303, y: 1321, w: 144, h: 182, sheet: 1, uw: 44.86, uh: 57, foot: 56.71 },
   },
 };
