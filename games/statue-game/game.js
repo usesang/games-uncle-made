@@ -32,12 +32,21 @@ function show(name) {
   document.body.className = name;
   $("video").classList.toggle("mirror", camera.side === "front");
   $("pause").hidden = name !== "play" && name !== "lineup";
+  paintEdge();
+}
+
+// 아이폰 홈 화면에서 열면 맨 아래에 그릴 수 없는 띠가 남는다. 띠를 바로 위와 같은 색으로 맞춘다.
+function paintEdge() {
+  const color = screen === "play" ? ($("play").classList.contains("turned") ? "#d8392b" : "#2fa866") : screen === "register" && upright() ? "#f3dfb5" : "#173d43";
+  document.documentElement.style.background = color;
+  document.querySelector("meta[name=theme-color]").content = color;
 }
 
 // 세로로도 가로로도 놀 수 있다. 도중에 돌리면 카메라 화면의 자리가 모두 바뀌니 다시 찾는다.
 const upright = () => matchMedia("(orientation: portrait)").matches;
 let turning = 0;
 matchMedia("(orientation: portrait)").addEventListener("change", () => {
+  paintEdge();
   clearTimeout(turning);
   turning = setTimeout(() => {
     if (screen === "play" && $("menu").hidden) pause(true);
@@ -52,6 +61,7 @@ function setPhase(next, turned = next === "watch") {
   $("play").classList.toggle("turned", turned);
   $("backArt").hidden = turned;
   $("turnArt").hidden = !turned;
+  paintEdge();
 }
 
 const line = (text) => { $("line").textContent = text; };
@@ -159,7 +169,7 @@ function drawPeople() {
     const d = document.createElement("div"), s = document.createElement("span"), b = document.createElement("button");
     d.className = "person";
     s.textContent = p.name;
-    b.textContent = "지우기";
+    b.textContent = "✕";
     b.setAttribute("aria-label", `${p.name} 지우기`);
     b.onclick = () => { people = people.filter((o) => o !== p); drawPeople(); };
     d.append(avatar(p), s, b);
@@ -198,7 +208,7 @@ $("snap").onclick = async () => {
     hint(best.face ? `${callName(name)} 찍었어요!` : `${callName(name)} 찍었어요. 얼굴이 작거나 어두워서 옷 색으로 알아볼게요`);
     await wait(250);
     say(`${callName(name)}!`);
-  } catch (e) { fail(e); } finally { drawPeople(); }
+  } catch (e) { fail(e); } finally { drawPeople(); $("people").scrollTop = $("people").scrollHeight; }
 };
 
 function portrait(frame, box, f) {

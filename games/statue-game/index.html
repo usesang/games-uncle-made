@@ -42,9 +42,10 @@
     <div class="guide" aria-hidden="true"></div>
     <p id="registerHint" class="hint" role="status">머리부터 발까지 보이게 한 명씩 찍어요</p>
     <div class="side">
-      <label for="name">이름</label>
-      <input id="name" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="예: 주안">
-      <button id="snap" class="btn">찰칵!</button>
+      <div class="take">
+        <input id="name" aria-label="이름" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="이름 (예: 주안)">
+        <button id="snap" class="btn">찰칵!</button>
+      </div>
       <div id="people" class="people"></div>
       <button id="registered" class="btn teal" disabled>다 찍었어요</button>
     </div>
