@@ -45,12 +45,13 @@
     return waiting[source];
   }
   // dirt는 흙먼지의 색, air는 떠다니는 것이다
+  // edge는 화면 맨 아래의 색. 놀 때와 카드가 떠 있을 때
   const SCENES = [
-    { dirt: ['#a8703f', '#7cb83f'], air: { colors: ['#fff', '#ffe27a', '#ffc4d4'], fall: 0.03 }, tip: '공룡이 나오면 톡! 쳐서 알을 되찾아요' },
-    { dirt: ['#6b5a38', '#8cc63f'], air: { colors: ['#fff6b8', '#e8ffd0'], fall: -0.02, glow: true }, tip: '버섯 모자 밑에 눈이 보이면 공룡! 모자부터 날려요' },
-    { dirt: ['#8a3d2a', '#ffb14a'], air: { colors: ['#ffb14a', '#ff6a2d'], fall: -0.05, glow: true }, tip: '화산이 쏘아 올린 공룡을 공중에서 잡아요' },
-    { dirt: ['#5563ad', '#8ff0ff'], air: { colors: ['#bff6ff', '#d9c8ff'], fall: 0.015, glow: true }, tip: '노란 눈은 공룡, 파란 눈은 친구! 수정을 치면 환해져요' },
-    { dirt: ['#4d5f78', '#fff3a0'], air: { colors: ['#fff3a0', '#d8ff9a'], fall: -0.012, glow: true }, tip: '조심해요, 대왕 티라노가 와요!' },
+    { dirt: ['#a8703f', '#7cb83f'], edge: ['#73a83a', '#345d3b'], air: { colors: ['#fff', '#ffe27a', '#ffc4d4'], fall: 0.03 }, tip: '공룡이 나오면 톡! 쳐서 알을 되찾아요' },
+    { dirt: ['#6b5a38', '#8cc63f'], edge: ['#57a188', '#2a5a56'], air: { colors: ['#fff6b8', '#e8ffd0'], fall: -0.02, glow: true }, tip: '버섯 모자 밑에 눈이 보이면 공룡! 모자부터 날려요' },
+    { dirt: ['#8a3d2a', '#ffb14a'], edge: ['#cd6247', '#53443f'], air: { colors: ['#ffb14a', '#ff6a2d'], fall: -0.05, glow: true }, tip: '화산이 쏘아 올린 공룡을 공중에서 잡아요' },
+    { dirt: ['#5563ad', '#8ff0ff'], edge: ['#1b234c', '#152e41'], air: { colors: ['#bff6ff', '#d9c8ff'], fall: 0.015, glow: true }, tip: '노란 눈은 공룡, 파란 눈은 친구! 수정을 치면 환해져요' },
+    { dirt: ['#4d5f78', '#fff3a0'], edge: ['#198091', '#144f59'], air: { colors: ['#fff3a0', '#d8ff9a'], fall: -0.012, glow: true }, tip: '조심해요, 대왕 티라노가 와요!' },
   ];
   const LESSON = { rex: '톡!', baby: '친구예요! 치면 안 돼요', trike: '단단해요! 두 번 톡톡', gold: '황금 공룡! 알 세 개', hat: '모자부터 톡!', shroom: '진짜 버섯이에요', launch: '떠 있을 때 톡!', rock: '앗, 뜨거워요! 치지 마세요', crystal: '톡! 치면 환해져요' };
   const bgOf = index => `assets/bg-${STAGES[index].id}.webp`;
@@ -127,6 +128,8 @@
     Object.assign(view, { w, h, ratio, k, wide, inL, inR, inT, inB, top, hud, kid, foot, kidX: [side, sideR], colW, cx, holeW, size, step, pauseSize, slam, slamX, slamY });
     const pause = $('pauseButton');
     shell.style.setProperty('--k', k);
+    shell.style.setProperty('--vh', `${h / 100}px`);
+    shell.style.setProperty('--free', `${h - inT - inB}px`);
     pause.style.left = `${w - Math.max(12, inR) - pauseSize}px`;
     pause.style.top = `${top}px`;
     const button = $('slamButton');
@@ -381,9 +384,16 @@
   });
 
   // ── 시작과 끝 ────────────────────────────────────────────
+  // 아이폰 홈 화면에서 열면 맨 아래에 그릴 수 없는 띠가 남는다. 띠를 바로 위와 같은 색으로 맞춘다
+  function paintEdge() {
+    const color = screen === 'title' ? (view.wide ? '#899a42' : '#678726') : screen === 'map' ? '#d9f3d2' : SCENES[stage].edge[$('card').hidden ? 0 : 1];
+    document.documentElement.style.background = color;
+    document.querySelector('meta[name=theme-color]').content = color;
+  }
   function show(next) {
     screen = next;
     shell.dataset.screen = next;
+    paintEdge();
     $('titleScreen').inert = next !== 'title';
     $('mapScreen').inert = next !== 'map';
   }
@@ -464,6 +474,7 @@
     $('card').firstElementChild.classList.toggle('win', Boolean(pose));
     if (pose) portrait($('cardArt'), pose);
     $('card').hidden = false;
+    paintEdge();
     $('cardMain').focus({ preventScroll: true });
   }
   function pause() {
@@ -474,6 +485,7 @@
   }
   function resume() {
     $('card').hidden = true;
+    paintEdge();
     paused = false;
     audio.resume();
   }
@@ -1237,6 +1249,7 @@
     layout();
     const turned = wasWide !== null && wasWide !== view.wide;
     wasWide = view.wide;
+    paintEdge();
     if (screen !== 'play' || !sim) return;
     bits = [];
     words = [];

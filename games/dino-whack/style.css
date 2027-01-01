@@ -15,12 +15,17 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
+  /* 보이는 높이의 1%와 위아래 여백을 뺀 높이. game.js의 layout이 잰 값으로 바꾼다.
+     아이폰 홈 화면에서 열면 100vh가 보이는 높이보다 커서 아래 단추가 잘리니 vh를 바로 쓰지 않는다 */
+  --vh: 1vh;
+  --free: 100vh;
   --round: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #173d43; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+html { background: #173d43; } /* 맨 아래 띠의 색. game.js의 paintEdge가 화면에 맞춰 바꾼다 */
 body { color: var(--ink); font-family: var(--round); }
 button, a, input { font-family: inherit; touch-action: manipulation; }
 button { cursor: pointer; }
@@ -125,14 +130,14 @@ button { cursor: pointer; }
   flex-direction: column;
   justify-content: space-between;
 }
-.logo { position: relative; margin: 2vh 0 0; font-weight: 400; line-height: 1; transform: rotate(-3deg); transform-origin: left center; }
+.logo { position: relative; margin: calc(var(--vh) * 2) 0 0; font-weight: 400; line-height: 1; transform: rotate(-3deg); transform-origin: left center; }
 .logo span { display: block; width: max-content; paint-order: stroke fill; }
-.logo-small { margin-left: 4px; color: #fff; font-size: clamp(17px, min(2.9vw, 6vh), 42px); -webkit-text-stroke: 7px var(--ink); }
-.logo-big { color: var(--sun); font-size: clamp(40px, min(7vw, 15vh), 104px); letter-spacing: -.02em; -webkit-text-stroke: clamp(10px, 1.5vw, 19px) var(--ink); filter: drop-shadow(0 4px 0 var(--ink)); }
+.logo-small { margin-left: 4px; color: #fff; font-size: clamp(17px, min(2.9vw, calc(var(--vh) * 6)), 42px); -webkit-text-stroke: 7px var(--ink); }
+.logo-big { color: var(--sun); font-size: clamp(40px, min(7vw, calc(var(--vh) * 15)), 104px); letter-spacing: -.02em; -webkit-text-stroke: clamp(10px, 1.5vw, 19px) var(--ink); filter: drop-shadow(0 4px 0 var(--ink)); }
 .logo-big.second { margin: -.02em 0 0 .35em; color: #fff; }
 .logo-tag { margin: 8px 0 0 6px; padding: 3px 11px 2px; border: 2.5px solid var(--ink); border-radius: 11px; background: #fff; font-size: clamp(13px, 1.7vw, 20px); }
 .loading { margin: 0; padding: 12px 22px; border: 3px solid var(--ink); border-radius: 18px; background: var(--cream); font-size: 18px; }
-.mode-buttons { display: flex; flex-direction: column; gap: clamp(12px, 3.6vh, 24px); }
+.mode-buttons { display: flex; flex-direction: column; gap: clamp(12px, calc(var(--vh) * 3.6), 24px); }
 .mode-button, .main-button { border: 4px solid var(--ink); border-radius: 24px; color: #fff; box-shadow: 0 6px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
 .mode-button { min-width: clamp(190px, 23vw, 320px); padding: 8px 22px 9px; background: var(--coral); }
 .mode-button.solo { background: var(--teal); }
@@ -162,21 +167,21 @@ button { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 3.4vh, 30px);
+  gap: clamp(10px, calc(var(--vh) * 3.4), 30px);
   padding: max(12px, var(--safe-t)) max(18px, calc(var(--safe-r) + 8px)) max(12px, var(--safe-b)) max(18px, calc(var(--safe-l) + 8px));
   background: linear-gradient(#8fd8ee, #d9f3d2);
   transition: opacity .3s, visibility .3s;
 }
 .shell:not([data-screen="map"]) .map-screen { opacity: 0; visibility: hidden; }
-.map-screen h2 { margin: 0; color: #fff; font-size: clamp(27px, min(9vh, 7.4vw), 56px); font-weight: 400; line-height: 1; white-space: nowrap; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
+.map-screen h2 { margin: 0; color: #fff; font-size: clamp(27px, min(calc(var(--vh) * 9), 7.4vw), 56px); font-weight: 400; line-height: 1; white-space: nowrap; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
 .map-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 20px); width: min(100%, 1180px); }
 .map-tile { position: relative; display: block; padding: 0; border: 4px solid var(--ink); border-radius: 22px; background: var(--cream); color: var(--ink); box-shadow: 0 6px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
 .map-tile:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
 .map-picture { display: block; width: 100%; aspect-ratio: 360 / 240; border-radius: 17px 17px 0 0; background: url("assets/map.webp") calc(var(--at) * 25%) 0 / 500% 100% no-repeat; }
 .map-tile b { position: absolute; top: -13px; left: -9px; display: grid; place-items: center; width: 38px; height: 38px; border: 3.5px solid var(--ink); border-radius: 50%; background: var(--sun); font-size: 21px; font-weight: 400; line-height: 1; }
-.map-text { display: grid; justify-items: center; gap: 3px; padding: 3px 0 clamp(6px, 1.8vh, 14px); }
+.map-text { display: grid; justify-items: center; gap: 3px; padding: 3px 0 clamp(6px, calc(var(--vh) * 1.8), 14px); }
 .map-text strong { font-size: clamp(17px, 2.2vw, 27px); font-weight: 400; line-height: 1.2; white-space: nowrap; }
-.map-stars { display: flex; align-items: center; justify-content: center; gap: 5px; height: clamp(22px, 5.6vh, 34px); }
+.map-stars { display: flex; align-items: center; justify-content: center; gap: 5px; height: clamp(22px, calc(var(--vh) * 5.6), 34px); }
 .map-stars i { font-size: clamp(14px, 1.6vw, 20px); font-style: normal; white-space: nowrap; }
 .map-stars canvas { height: 100%; }
 .map-stars svg { height: 100%; margin: 0 -2px; fill: #e6dac2; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
@@ -188,9 +193,12 @@ button { cursor: pointer; }
 .map-tile.next { animation: nudge .9s infinite; }
 .wait { position: absolute; z-index: 8; left: 50%; bottom: max(18px, calc(var(--safe-b) + 8px)); transform: translateX(-50%); white-space: nowrap; }
 @media (orientation: portrait) {
-  .map-list { grid-template-columns: 1fr; gap: 15px; width: min(100%, 430px); }
+  /* 제목, 단추, 사이를 뺀 나머지를 다섯 장이 나눠 가진다 */
+  .map-screen { --gap: clamp(10px, calc(var(--vh) * 2.2), 26px); --row: clamp(13px, calc(var(--vh) * 1.8), 18px); gap: var(--gap); }
+  .map-screen h2 { font-size: clamp(27px, 7.4vw, 56px); }
+  .map-list { grid-template-columns: 1fr; gap: var(--row); width: min(100%, 430px); }
   .map-tile { display: flex; align-items: center; }
-  .map-picture { flex: none; width: auto; height: min(13.2vh, 132px); border-radius: 17px 0 0 17px; }
+  .map-picture { flex: none; width: auto; height: clamp(48px, calc((var(--free) - 24px - clamp(27px, 7.4vw, 56px) - 50px - 2 * var(--gap) - 4 * var(--row)) / 5 - 8px), 132px); border-radius: 17px 0 0 17px; }
   .map-text { flex: 1; padding: 0 6px; gap: 7px; }
   .map-text strong { font-size: clamp(22px, 6.4vw, 30px); }
   .map-stars { height: 30px; }
@@ -204,19 +212,19 @@ button { cursor: pointer; }
 .intro span { font-size: clamp(16px, 4.3vmin, 26px); word-break: keep-all; }
 .stars { display: flex; justify-content: center; gap: 4px; margin-bottom: 5px; }
 .stars[hidden] { display: none; }
-.stars svg { width: clamp(34px, 9.5vh, 64px); fill: #e6dac2; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.stars svg { width: clamp(34px, calc(var(--vh) * 9.5), 64px); fill: #e6dac2; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .stars svg.on { fill: var(--sun); }
 
 /* 고르기, 일시정지, 결과 */
 .card-screen { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: max(8px, var(--safe-t)) max(12px, var(--safe-r)) max(8px, var(--safe-b)) max(12px, var(--safe-l)); background: #12343ba6; animation: fade .25s; }
-.card { width: min(100%, 520px); max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: clamp(12px, 3.2vh, 28px) clamp(16px, 4vw, 34px); border: 5px solid var(--ink); border-radius: 32px; background: var(--cream); text-align: center; animation: drop .45s cubic-bezier(.3, 1.5, .5, 1); }
-.card h2 { margin: 0; font-size: clamp(28px, 7.4vh, 46px); font-weight: 400; line-height: 1.1; }
-.card p { margin: 6px 0 0; font-size: clamp(16px, 4.2vh, 21px); line-height: 1.4; white-space: pre-line; word-break: keep-all; }
+.card { width: min(100%, 520px); max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: clamp(12px, calc(var(--vh) * 3.2), 28px) clamp(16px, 4vw, 34px); border: 5px solid var(--ink); border-radius: 32px; background: var(--cream); text-align: center; animation: drop .45s cubic-bezier(.3, 1.5, .5, 1); }
+.card h2 { margin: 0; font-size: clamp(28px, calc(var(--vh) * 7.4), 46px); font-weight: 400; line-height: 1.1; }
+.card p { margin: 6px 0 0; font-size: clamp(16px, calc(var(--vh) * 4.2), 21px); line-height: 1.4; white-space: pre-line; word-break: keep-all; }
 .card p:empty { display: none; }
 .card-art { width: min(60vw, 270px); max-width: 100%; }
 .card.win { display: flex; flex-direction: column; align-items: center; }
-.main-button { min-width: min(100%, 230px); min-height: 56px; margin-top: clamp(10px, 2.8vh, 20px); padding: 6px 26px; background: var(--coral); font-size: clamp(22px, 6vh, 29px); }
-.card-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: clamp(12px, 3.2vh, 22px); }
+.main-button { min-width: min(100%, 230px); min-height: 56px; margin-top: clamp(10px, calc(var(--vh) * 2.8), 20px); padding: 6px 26px; background: var(--coral); font-size: clamp(22px, calc(var(--vh) * 6), 29px); }
+.card-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: clamp(12px, calc(var(--vh) * 3.2), 22px); }
 .card-links button, .card-links a { display: inline-flex; align-items: center; min-height: 46px; padding: 4px 14px; border: 2.5px solid #4a2a1a66; border-radius: 15px; background: #fff; color: var(--ink); font-size: 17px; text-decoration: none; }
 /* 누운 휴대폰에서는 카드를 옆으로 넓혀 한눈에 들어오게 한다 */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -242,6 +250,12 @@ button { cursor: pointer; }
 @media (orientation: landscape) and (max-width: 600px) {
   .card.win .card-art { width: 130px; }
   .card.win { gap: 6px; }
+}
+/* 세로: 남는 높이만큼만 그림을 키우고 단추 네 개를 한 줄에 둔다 */
+@media (orientation: portrait) and (max-width: 430px) {
+  .card-art { width: min(60vw, 270px, calc((var(--free) - 401px) * 1.278)); }
+  .card-links { gap: 5px; }
+  .card-links button, .card-links a { padding: 4px 8px; font-size: 16px; }
 }
 @media (orientation: portrait) and (max-width: 350px) {
   .card { padding-inline: 12px; }

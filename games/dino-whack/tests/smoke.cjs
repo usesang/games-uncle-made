@@ -155,6 +155,11 @@ const tests = {
     }
     assert(sim.state.over && sim.state.won && sim.stars() >= 1);
   },
+  '화면 높이를 vh로 재지 않는다'() {
+    // 아이폰 홈 화면에서는 100vh가 보이는 높이보다 커서 아래 단추가 잘린다
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/--(vh|free): \d+vh;/g, '');
+    assert.doesNotMatch(css, /\dvh/, 'var(--vh)를 쓴다');
+  },
   '가만히 있으면 통과하지 못한다'() {
     STAGES.forEach((_, stage) => { const sim = create({ stage, seed: 5 }); run(sim, 130); assert(sim.state.over && !sim.state.won && sim.stars() === 0); });
   },
