@@ -1,9 +1,9 @@
 // 전투 장면. 규칙(sim.js)이 알려 준 자리를 모형과 불꽃으로 보여 준다.
 import * as T from './vendor/three.min.js';
-import { makeFoe, makeBoss, flash } from './foes.js';
-import { Kit, rod, slab, mesh, mats } from './kit.js';
-import { makeDebris, F } from './fx.js';
-import { waveAt } from './world.js';
+import { makeFoe, makeBoss, flash } from './foes.js?v=71dc7f12';
+import { Kit, rod, slab, mesh, mats } from './kit.js?v=71dc7f12';
+import { makeDebris, F } from './fx.js?v=71dc7f12';
+import { waveAt } from './world.js?v=71dc7f12';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;

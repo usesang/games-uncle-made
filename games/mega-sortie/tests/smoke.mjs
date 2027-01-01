@@ -1,6 +1,8 @@
 // 자동으로 조종하는 손으로 규칙과 난이도를 시험한다: node games/mega-sortie/tests/smoke.mjs [탈것] [--table [--save] [난이도]]
 // 탈것(tank, ship, jet)을 적으면 그것만 시험한다. 셋을 나란히 돌리면 빨리 끝난다
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { create, CRAFT, FIELDS, BOSSES, LEVELS, RULE, DT } from '../sim.js';
 
 // dodge 피하는 비율, slip 딴청 부리는 비율, late 장치를 누르기까지 걸리는 시간. save를 켜면 위험할 때까지 장치를 아낀다
@@ -15,6 +17,7 @@ export function play(craft, level, hand, seed, save = false) {
   let think = 0;
   let waited = 0;
   let seen = 0;
+  let early = false;
   let most = 0;
   let bossAt = 0;
   const marks = [];
@@ -41,10 +44,10 @@ export function play(craft, level, hand, seed, save = false) {
     waited = (save ? p.alert : p.open) || p.charge > 0 ? waited + DT : 0;
     input.hold = p.open && waited > skill.late;
     sim.step(input);
-    for (const e of sim.drain()) { if (e.type === 'boss') bossAt = state.time; if (e.type === 'wave') marks.push(Math.round(state.time)); }
+    for (const e of sim.drain()) { if (e.type === 'boss') bossAt = state.time; if (e.type === 'wave') { marks.push(Math.round(state.time)); if (e.wave === 2) early = p.open || state.used > 0; } }
     most = Math.max(most, state.foes.length);
   }
-  return { won: state.won, time: state.time, used: state.used, kills: state.kills, hp: p.hp / p.max, most, bossAt, seen, marks, wave: state.wave };
+  return { won: state.won, time: state.time, used: state.used, kills: state.kills, hp: p.hp / p.max, most, bossAt, seen, early, marks, wave: state.wave };
 }
 const only = process.argv.slice(2).filter(a => CRAFT[a]);
 const kinds = only.length ? only : Object.keys(CRAFT);
@@ -160,11 +163,13 @@ for (const craft of kinds) {
   assert.ok(wins(easy) >= 0.85, `${craft} 쉬움 느린 손 ${wins(easy)}`);
   assert.ok(wins(normal) >= 0.6, `${craft} 보통 보통 손 ${wins(normal)}`);
   assert.ok(wins(hard) < wins(easy), `${craft} 어려움 ${wins(hard)}`);
-  // 아무리 잘 피하는 손이어도 둘째 무리쯤에는 장치를 만난다
-  for (const r of [...easy, ...normal, ...hard, ...rate(craft, 'easy', 'fast', 6)]) assert.ok(r.seen > 0 && r.seen < 50, `${craft} 장치가 열린 때 ${r.seen}초`);
+  // 아무리 잘 피하는 손이어도 첫 무리를 물리치면 장치가 열려 있다
+  for (const r of [...easy, ...normal, ...hard, ...rate(craft, 'easy', 'fast', 6)]) assert.ok(r.seen > 0 && r.early, `${craft} 장치가 열린 때 ${r.seen}초`);
   assert.ok(normal.every(r => r.used >= 2), `${craft} 변신 ${normal.map(r => r.used)}`);
   const long = mid(normal.map(r => r.time));
   assert.ok(long > 125 && long < 260, `${craft} 한 판 ${long}초`);
   assert.ok(Math.max(...normal.map(r => r.most)) <= 12);
 }
+// 7. 파일 주소의 판 번호가 지금 내용과 맞다. 틀리면 휴대폰에서 옛 파일과 새 파일이 섞인다
+execFileSync(process.execPath, [fileURLToPath(new URL('../../../tools/stamp_mega_sortie.mjs', import.meta.url)), '--check'], { stdio: ['ignore', 'ignore', 'inherit'] });
 console.log('시험을 모두 통과했습니다.');

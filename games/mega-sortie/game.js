@@ -1,13 +1,13 @@
 // 초거대 출격: 불러오기, 화면 넘기기, 조작, 메뉴.
 import * as T from './vendor/three.min.js';
-import { create, CRAFT, FIELDS, LEVELS, RULE } from './sim.js';
-import { makeStage } from './stage.js';
-import { makeFx, F } from './fx.js';
-import { makeWorld } from './world.js';
-import { makeMaterials } from './kit.js';
-import { makeCraft } from './craft.js';
-import { makeBattle } from './view.js';
-import { makeAudio } from './audio.js';
+import { create, CRAFT, FIELDS, LEVELS, RULE } from './sim.js?v=71dc7f12';
+import { makeStage } from './stage.js?v=71dc7f12';
+import { makeFx, F } from './fx.js?v=71dc7f12';
+import { makeWorld } from './world.js?v=71dc7f12';
+import { makeMaterials } from './kit.js?v=71dc7f12';
+import { makeCraft } from './craft.js?v=71dc7f12';
+import { makeBattle } from './view.js?v=71dc7f12';
+import { makeAudio } from './audio.js?v=71dc7f12';
 
 const $ = id => document.getElementById(id);
 const shell = $('shell');
@@ -545,7 +545,7 @@ $('sizeRange').value = store.size;
 $('inkRange').value = store.ink;
 $('sizeRange').addEventListener('input', e => { store.size = Number(e.target.value); $('hud').classList.remove('off'); layout(); keep(); });
 $('inkRange').addEventListener('input', e => { store.ink = Number(e.target.value); $('hud').classList.remove('off'); layout(); keep(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (screen === 'play' && !ended) pause(); else audio.pause(); } else if (!paused) audio.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (screen === 'play' && !ended) pause(); else audio.pause(); } else { if (!paused) audio.resume(); if (screen !== 'play') void freshen(); } });
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 150));
 
@@ -582,7 +582,17 @@ function frame(now) {
   if (d.sum > 1.2) { const ms = d.sum / d.n * 1000; megaSortie.ms = ms; if (ms > 21.5 && stage.lower()) { if (ms > 32) stage.lower(); fx.thin = stage.quality.fx; d.cool = 0.8; } d.sum = d.n = 0; }
 }
 const megaSortie = window.megaSortie = { hold: false, ms: 0, get sim() { return sim; }, get battle() { return battle; }, get stage() { return stage; }, get screen() { return screen; }, get audio() { return audio; }, get fx() { return fx; }, get crafts() { return crafts; }, get hangar() { return hangar; }, choose, launch, toSelect, start, tick, drawHangar, pause, resume, layout, store };
+// 홈 화면 앱에는 새로 고침이 없어 옛 판이 계속 돌 수 있다. 싸우는 중이 아닐 때 새 판이 올라와 있으면 다시 연다
+const VERSION = new URL(import.meta.url).searchParams.get('v');
+async function freshen() {
+  const html = await fetch('./', { cache: 'reload' }).then(r => (r.ok ? r.text() : '')).catch(() => '');
+  const now = html.match(/game\.js\?v=(\w+)/)?.[1];
+  if (!now || now === VERSION || screen === 'play' || busy) return;
+  try { if (sessionStorage.getItem(SAVE) === now) return; sessionStorage.setItem(SAVE, now); } catch { return; } // 같은 판으로 두 번 다시 열지 않는다
+  location.reload();
+}
 async function boot() {
+  void freshen();
   soundLabels();
   levelButtons();
   pickLabels();

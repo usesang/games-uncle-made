@@ -3,7 +3,7 @@
 
 export const DT = 1 / 60;
 export const RULE = {
-  start: 0.45,       // 처음에 차 있는 업그레이드 에너지. 적을 부숴 가득 채우면 장치가 열린다
+  start: 0.65,       // 처음에 차 있는 업그레이드 에너지. 첫 무리를 다 부수면 가득 차서 장치가 열린다
   fill: 0.7,         // 적을 부술 때 차는 에너지의 배율
   danger: 1 / 3,     // 체력이 이 아래로 떨어지면 비상 전력이 장치를 바로 연다. 한 판에 한 번
   floor: 0.2,        // 위험해지는 순간 장치를 쓸 수 있으면 체력이 이보다 더 깎이지 않는다
@@ -387,7 +387,7 @@ export function create({ craft = 'tank', level = 'normal', seed = Math.random() 
     // 부딪침
     const gap = Math.hypot(f.x - p.x, f.z - p.z) - f.r - radius();
     if (gap < 0 && !f.under && (sky || f.y < 8 * p.size)) {
-      if (p.giant > 0) { strike(f, 900 * dt + (f.max < 250 ? 999 : 0)); emit('crush', { x: f.x, y: f.y, z: f.z }); } else if (s.seek) { f.hp = 0; emit('kill', { id: f.id, kind: f.kind, x: f.x, y: f.y, z: f.z }); hurt(s.damage, f.x, f.z, true); } else {
+      if (p.giant > 0) { strike(f, 900 * dt + (f.max < 250 ? 999 : 0)); emit('crush', { x: f.x, y: f.y, z: f.z }); } else if (s.seek) { f.hp = 0; charge(s.energy); emit('kill', { id: f.id, kind: f.kind, x: f.x, y: f.y, z: f.z }); hurt(s.damage, f.x, f.z, true); } else {
         strike(f, 70 * dt);
         const e = Math.hypot(f.x - p.x, f.z - p.z) || 1;
         f.x += (f.x - p.x) / e * 20 * dt;

@@ -1,6 +1,6 @@
 // 적과 대장의 모형. 모두 사람이 타지 않는 기계이고 검은 쇠와 붉은 눈으로 우리 편과 구별한다.
 import * as T from './vendor/three.min.js';
-import { Kit, V, slab, loft, sym, side, plan, rod, post, ball, hoop, mesh, spot, mats } from './kit.js';
+import { Kit, V, slab, loft, sym, side, plan, rod, post, ball, hoop, mesh, spot, mats } from './kit.js?v=71dc7f12';
 
 const BLACK = '#34323a';
 const COAL = '#1c1b20';

@@ -1,7 +1,7 @@
 // 세 전장과 격납고. 풍경은 플레이어를 따라 앞쪽에 이어 붙인다.
 import * as T from './vendor/three.min.js';
-import { Kit, slab, post, mesh, tint, loft } from './kit.js';
-import { F } from './fx.js';
+import { Kit, slab, post, mesh, tint, loft } from './kit.js?v=71dc7f12';
+import { F } from './fx.js?v=71dc7f12';
 
 const SKY_GLSL = `uniform sampler2D sky; uniform vec3 top, low; uniform float boost;
   vec3 skyAt(vec3 d, float bias){ float az = atan(d.x, -d.z); float el = asin(clamp(d.y, -1.0, 1.0)); float u = abs(mod(0.5 + az / 2.5 + 1.0, 2.0) - 1.0); u = 1.0 - abs(1.0 - mod(0.5 + az / 2.5 + 2.0, 2.0)); float v = 0.25 + el / 1.05; vec3 c = texture2D(sky, vec2(u, clamp(v, 0.004, 0.996)), bias).rgb;

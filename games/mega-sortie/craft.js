@@ -1,6 +1,6 @@
 // 우리 편 세 대의 모형. 거대해지면 숨어 있던 무기가 펼쳐진다.
 import * as T from './vendor/three.min.js';
-import { Kit, slab, loft, sym, side, plan, rod, post, ball, hoop, mesh, spot, mats } from './kit.js';
+import { Kit, slab, loft, sym, side, plan, rod, post, ball, hoop, mesh, spot, mats } from './kit.js?v=71dc7f12';
 
 const AMBER = '#ff8a1e';
 const CYAN = '#35d8ff';

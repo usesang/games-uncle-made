@@ -1,5 +1,5 @@
-@font-face { font-family: "Sortie Title"; src: url("assets/fonts/title.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Sortie Text"; src: url("assets/fonts/text.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Sortie Title"; src: url("assets/fonts/title.woff2?v=71dc7f12") format("woff2"); font-display: swap; }
+@font-face { font-family: "Sortie Text"; src: url("assets/fonts/text.woff2?v=71dc7f12") format("woff2"); font-display: swap; }
 
 :root {
   --night: #0a1216;
@@ -182,11 +182,12 @@ button { border: 0; color: inherit; cursor: pointer; }
 .veil { position: absolute; inset: 0; background: #ffe9cf; opacity: 0; pointer-events: none; transition: opacity .4s; }
 .veil.on { opacity: 1; } .veil.dark { background: #05090c; }
 
-.turn { position: absolute; inset: 0; display: none; place-content: center; justify-items: center; gap: 14px; padding: 24px; background: linear-gradient(#0a1216c4, #0a1216ee 70%, #0a1216), url("assets/title.webp") 72% 50% / cover; text-align: center; }
+.turn { position: absolute; z-index: 5; inset: 0; display: none; place-content: center; justify-items: center; gap: 14px; padding: 24px; background: linear-gradient(#0a1216c4, #0a1216ee 70%, #0a1216), url("assets/title.webp") 72% 50% / cover; text-align: center; }
+.turn b { margin-bottom: 18px; font-family: var(--title); font-weight: 400; font-size: 58px; line-height: 1; letter-spacing: -.03em; background: linear-gradient(178deg, #fff 30%, #ffc680 62%, #ff6a22 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .turn svg { width: 118px; fill: none; stroke: var(--amber); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .turn rect { transform-origin: 60px 56px; animation: tip 2.6s ease-in-out infinite; }
 @keyframes tip { 0%, 30% { transform: none; } 60%, 100% { transform: rotate(90deg); } }
-.turn strong { font-family: var(--title); font-weight: 400; font-size: 27px; line-height: 1.2; word-break: keep-all; } .turn span { color: var(--steel); font-size: 18px; } .turn .chip { margin-top: 12px; }
-@media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) { .turn { display: grid; } }
+.turn strong { font-family: var(--title); font-weight: 400; font-size: 27px; line-height: 1.2; word-break: keep-all; } .turn span { color: var(--steel); font-size: 17px; line-height: 1.35; word-break: keep-all; } .turn .chip { margin-top: 12px; }
+@media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) { .turn { display: grid; } .shell > section:not(.turn) { visibility: hidden; } }
 @media (max-width: 700px) { .sheet { gap: 10px; padding: 9px 12px; } .sheet-name span { font-size: 14px; } .sheet-arms div { width: 48px; font-size: 13px; } .sheet-arms svg { width: 36px; height: 36px; padding: 6px; } .launch { padding: 4px 20px; font-size: 26px; } .sheet-stats { font-size: 14px; gap: 5px 7px; } .chip { padding: 0 12px; font-size: 15px; } .levels button { min-width: 48px; padding: 0 8px; font-size: 15px; } }
 @media (max-width: 620px) { .sheet { grid-template-columns: minmax(0, 1.2fr) auto minmax(92px, .7fr) auto; } .sheet-name strong { font-size: 22px; } .sheet-arms { gap: 3px; } .sheet-arms div { width: 44px; } .launch { padding: 4px 15px; font-size: 23px; } .hp { width: 168px; } .hp-name strong { font-size: 18px; } .prompt { gap: 7px; padding: 10px 13px; font-size: 16px; } }
 @media (max-height: 345px) { .card p:not(.kicker) { margin-top: 5px; font-size: 16px; line-height: 1.25; } .kicker { margin: 0; font-size: 15px; } .card h2 { font-size: 30px; } .facts { margin-top: 7px; } .facts strong { font-size: 23px; } .card .main-button { min-height: 50px; margin-top: 9px; } .card-links { margin-top: 9px; } }
