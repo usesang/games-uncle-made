@@ -16,15 +16,15 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const KINDS = ['tank', 'ship', 'jet'];
 // 고르는 화면에 적는 특징. 막대는 힘, 튼튼함, 빠르기
 const ABOUT = {
-  tank: { line: '가장 튼튼해요. 대포 한 발이 가장 세요!', place: '무너진 도시', stats: [0.95, 1, 0.45], size: 1 },
-  ship: { line: '대포와 미사일로 여러 적을 한꺼번에!', place: '폭풍 치는 바다', stats: [0.8, 0.8, 0.55], size: 0.5 },
-  jet: { line: '가장 빨라요. 무기가 셋! 대신 약해요.', place: '구름 위 하늘', stats: [0.7, 0.5, 1], size: 0.86 },
+  tank: { line: '가장 튼튼해요. 대포 한 발이 가장 세요!', place: '무너진 도시', up: '포신 셋에 미사일까지!', stats: [0.95, 1, 0.45], size: 1 },
+  ship: { line: '대포와 미사일로 여러 적을 한꺼번에!', place: '폭풍 치는 바다', up: '미사일이 비처럼 쏟아져요!', stats: [0.8, 0.8, 0.55], size: 0.5 },
+  jet: { line: '가장 빨라요. 무기가 셋! 대신 약해요.', place: '구름 위 하늘', up: '레이저가 엄청 굵어져요!', stats: [0.7, 0.5, 1], size: 0.86 },
 };
 const ORDER = ['첫', '두', '세', '네'];
 const ARM = { cannon: '대포', missile: '미사일', laser: '레이저' };
 const SAVE = 'mega-sortie';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { return {}; } })();
-const store = { level: 'normal', size: 100, ink: 82, mute: false, medals: {}, best: {}, ...saved };
+const store = { level: 'normal', size: 100, ink: 82, mute: false, grown: false, medals: {}, best: {}, ...saved };
 if (!LEVELS[store.level]) store.level = 'normal';
 const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify(store)); } catch { /* 저장할 수 없으면 그냥 논다 */ } };
 
@@ -65,7 +65,7 @@ function layout() {
   const from = $('stick').getBoundingClientRect().right;
   const to = $('device').getBoundingClientRect().right - $('device').offsetWidth / 88 * 94 * 1.12 - $('device').offsetWidth / 88 * 72;
   root.setProperty('--mid', `${(from + to) / 2}px`);
-  $('prompt').classList.toggle('tight', to - from < 330);
+  $('prompt').classList.toggle('tight', to - from < clamp(view.h * 0.056, 18, 28) * 13.6 + 76);
   stage?.resize(view.w, view.h, window.devicePixelRatio || 1);
   const was = turned;
   turned = getComputedStyle($('turn')).display !== 'none';
@@ -224,6 +224,7 @@ function choose(kind, quiet) {
   const a = ABOUT[kind];
   $('sheetName').textContent = CRAFT[kind].name;
   $('sheetLine').textContent = a.line;
+  $('sheetUp').textContent = `장치를 꾹 누르면 초거대 변신! ${a.up}`;
   $('sheetArms').innerHTML = Object.keys(CRAFT[kind].arms).map(n => `<div>${document.querySelector(`.arm[data-arm="${n}"] .icon`).outerHTML}${ARM[n]}</div>`).join('');
   const bars = ['힘', '튼튼함', '빠르기'].map((n, i) => `<span>${n}</span><i style="--v:0%" data-v="${a.stats[i] * 100}%"></i>`).join('');
   $('sheetStats').innerHTML = bars;
@@ -274,6 +275,7 @@ function start(kind) {
   $('wavePips').innerHTML = '<i></i>'.repeat(sim.state.waves) + '<i class="last"></i>';
   $('waveText').textContent = '출격!';
   $('prompt').hidden = true;
+  Object.assign(note, { until: 0, since: 0, held: false });
   show('play');
   audio.layer(0);
   void audio.music(field);
@@ -281,11 +283,37 @@ function start(kind) {
   tick(1 / 60);
 }
 const ring = { on: 0, at: new T.Vector3(), gain: 1 };
+// 업그레이드 장치 안내. 위험하면 계속, 준비되면 잠깐 보인다. 아직 변신해 본 적이 없으면 쓸 때까지 보인다
+const PRESS = matchMedia('(hover: hover) and (pointer: fine)').matches ? '장치나 스페이스 키를 꾹 눌러!' : '업그레이드 장치를 꾹 눌러!';
+const NOTE = { ready: ['준비 끝!', PRESS], alert: ['위험!', PRESS], press: ['좋아!', '떼지 말고 그대로 꾹!'] };
+const note = { tip: '', until: 0, since: 0, held: false };
+function watchHold() {
+  if (input.hold === note.held) return;
+  note.held = input.hold;
+  const p = sim.player;
+  const tip = text => { note.tip = text; note.until = sim.state.time + 2; };
+  if (note.held) note.until = 0;
+  if (sim.state.over || p.giant > 0) return;
+  if (!note.held) { if (p.open && p.charge > 0) tip('손을 떼지 말고 계속 꾹!'); } else if (!p.open) { tip(`지금 ${Math.floor(p.energy * 100)}%! 적을 부수면 차요`); audio.play.ui(); }
+}
+function paintNote() {
+  const p = sim.player;
+  const now = sim.state.time;
+  if (!p.open) note.since = now;
+  const mode = sim.state.over ? '' : now < note.until ? 'tip' : !p.open ? '' : p.charge > 0 ? 'press' : p.alert ? 'alert' : !store.grown || now - note.since < 6 ? 'ready' : '';
+  const box = $('prompt');
+  const key = mode === 'tip' ? note.tip : mode;
+  if (battle.shown.note === key) return;
+  battle.shown.note = key;
+  box.hidden = !mode;
+  box.classList.toggle('alert', mode === 'alert');
+  if (mode) [$('promptHead').textContent, $('promptText').textContent] = mode === 'tip' ? ['', note.tip] : NOTE[mode];
+}
 function shock(x, y, z, gain) { ring.on = 0.001; ring.at.set(x, y, z); ring.gain = gain; }
 function events() {
   for (const e of sim.drain()) {
     battle.on(e, sim);
-    if (e.type === 'wave') { const last = e.wave === e.waves; const title = `${ORDER[e.wave - 1]} 번째 무리`; $('waveText').textContent = title; [...$('wavePips').children].forEach((p, i) => p.classList.toggle('on', i < e.wave)); shout(last ? '마지막 무리다!' : title, e.wave === 1 ? '적이 온다!' : last ? '곧 대장이 나타나요' : '더 많이 몰려온다!'); audio.play.wave(); } else if (e.type === 'clear') shout('싹 쓸었다!', e.wave < sim.state.waves ? '다음 무리를 준비해요' : '땅이 울린다…'); else if (e.type === 'boss') { shout(e.name, '경고! 대장 등장', true); $('wavePips').lastChild.classList.add('on'); $('waveBox').hidden = true; $('bossBox').hidden = false; $('bossName').textContent = e.name; $('bossHint').textContent = '둘레의 무기부터 부수자!'; } else if (e.type === 'open') { shout('심장이 열렸다!', '지금이야, 집중 공격!'); $('bossHint').textContent = '빛나는 심장을 공격!'; } else if (e.type === 'device') $('prompt').hidden = false; else if (e.type === 'transform') { slow = 1; shout('초거대 변신!', `${RULE.giant}초 동안 모든 무기가 세져요`); $('prompt').hidden = true; } else if (e.type === 'shrink') shout('원래대로!', '적을 부숴 에너지를 다시 채우자'); else if (e.type === 'bossdown') { slow = 0.8; $('bossHint').textContent = ''; } else if (e.type === 'win') ended = 0.001; else if (e.type === 'dead') { ended = 0.001; slow = 1; }
+    if (e.type === 'wave') { const last = e.wave === e.waves; const title = `${ORDER[e.wave - 1]} 번째 무리`; $('waveText').textContent = title; [...$('wavePips').children].forEach((p, i) => p.classList.toggle('on', i < e.wave)); shout(last ? '마지막 무리다!' : title, e.wave === 1 ? '적을 부수면 업그레이드가 차요!' : last ? '곧 대장이 나타나요' : '더 많이 몰려온다!'); audio.play.wave(); } else if (e.type === 'clear') shout('싹 쓸었다!', e.wave < sim.state.waves ? '다음 무리를 준비해요' : '땅이 울린다…'); else if (e.type === 'boss') { shout(e.name, '경고! 대장 등장', true); $('wavePips').lastChild.classList.add('on'); $('waveBox').hidden = true; $('bossBox').hidden = false; $('bossName').textContent = e.name; $('bossHint').textContent = '둘레의 무기부터 부수자!'; } else if (e.type === 'open') { shout('심장이 열렸다!', '지금이야, 집중 공격!'); $('bossHint').textContent = '빛나는 심장을 공격!'; } else if (e.type === 'transform') { slow = 1; if (!store.grown) { store.grown = true; keep(); } shout('초거대 변신!', `${RULE.giant}초 동안 모든 무기가 세져요`); } else if (e.type === 'shrink') shout('원래대로!', '적을 부숴 업그레이드를 다시 채우자'); else if (e.type === 'bossdown') { slow = 0.8; $('bossHint').textContent = ''; } else if (e.type === 'win') ended = 0.001; else if (e.type === 'dead') { ended = 0.001; slow = 1; }
   }
 }
 const put = (el, name, value) => { const s = String(value); if (battle.shown[el.id + name] !== s) { battle.shown[el.id + name] = s; el.style.setProperty(name, s); } };
@@ -313,13 +341,14 @@ function paintHud() {
   }
   const d = $('device');
   d.classList.toggle('open', p.open);
+  d.classList.toggle('alert', p.alert);
   d.classList.toggle('press', p.open && p.charge > 0);
   d.classList.toggle('giant', p.giant > 0);
   put(d, '--v', (p.giant > 0 ? p.giant / RULE.giant : p.energy).toFixed(3));
   put(d, '--p', p.charge.toFixed(3));
-  const word = p.giant > 0 ? `${Math.ceil(p.giant)}초` : p.open ? '꾹!' : p.energy < 1 ? '충전 중' : '업그레이드';
+  const word = p.giant > 0 ? `${Math.ceil(p.giant)}초` : p.open ? '꾹!' : '업그레이드';
   if ($('deviceText').textContent !== word) $('deviceText').textContent = word;
-  if (!p.open && !$('prompt').hidden) $('prompt').hidden = true;
+  paintNote();
   const b = sim.state.boss;
   if (b) { const sum = k => b.parts.reduce((s, q) => s + q[k], 0); put($('bossFill'), '--v', (sum('hp') / sum('max')).toFixed(3)); }
 }
@@ -328,6 +357,7 @@ function tick(real) {
   const pace = slow > 0 ? 1 - 0.78 * Math.min(1, slow * 1.9) : 1;
   const dt = real * pace;
   readKeys();
+  watchHold();
   for (let left = dt; left > 1e-5;) { const s = Math.min(left, 1 / 50); sim.step(input, s); left -= s; }
   events();
   battle.update(sim, dt, real, input);
@@ -388,11 +418,11 @@ function finish() {
     keep();
     pickLabels();
     audio.play.win();
-    card({ kicker: `${'★'.repeat(rank)} ${LEVELS[store.level].name}`, title: '대승리!', text: more && rank < 3 ? `${sim.state.boss.name}을 물리쳤어요. 이제 ${LEVELS[Object.keys(LEVELS)[rank]].name}에 도전!` : `${sim.state.boss.name}을 물리쳤어요.${fresh ? ' 가장 빠른 기록!' : ''}`, facts, main: '다른 탈것 고르기', action: () => void leave(), select: false });
+    card({ kicker: `${'★'.repeat(rank)} ${LEVELS[store.level].name}`, title: '대승리!', text: !state.used ? '다음에는 장치가 빛날 때 꾹 눌러 봐요. 초거대로 변신해요!' : more && rank < 3 ? `${sim.state.boss.name}을 물리쳤어요. 이제 ${LEVELS[Object.keys(LEVELS)[rank]].name}에 도전!` : `${sim.state.boss.name}을 물리쳤어요.${fresh ? ' 가장 빠른 기록!' : ''}`, facts, main: '다른 탈것 고르기', action: () => void leave(), select: false });
   } else {
     audio.play.lose();
     const where = state.boss ? '대장까지 갔어요. 조금만 더!' : `${ORDER[Math.max(0, state.wave)]} 번째 무리까지 싸웠어요.`;
-    card({ kicker: LEVELS[store.level].name, title: '다시 출격하자!', text: `${where} 빨간 표시가 보이면 피하고, 장치가 빨개지면 꾹 눌러요.`, facts, main: '다시 출격', action: () => void launch(battle.kind), restart: false });
+    card({ kicker: LEVELS[store.level].name, title: '다시 출격하자!', text: `${where} 빨간 표시가 보이면 피하고, 장치가 빛나면 꾹 눌러요.`, facts, main: '다시 출격', action: () => void launch(battle.kind), restart: false });
   }
 }
 async function leave() {
@@ -409,7 +439,7 @@ async function leave() {
 
 // ── 조작 ─────────────────────────────────────────────────
 const keys = new Set();
-const touch = { stick: null, arms: new Map(), device: null, x: 0, z: 0 };
+const touch = { stick: null, arms: new Map(), device: null, tap: false, x: 0, z: 0 };
 function readKeys() {
   const k = n => (keys.has(n) ? 1 : 0);
   const x = Math.max(k('KeyD'), k('ArrowRight')) - Math.max(k('KeyA'), k('ArrowLeft'));
@@ -419,17 +449,20 @@ function readKeys() {
   const held = new Set(touch.arms.values());
   for (const [code, name] of [['KeyJ', 'cannon'], ['KeyK', 'missile'], ['KeyL', 'laser']]) if (keys.has(code)) held.add(name);
   for (const n of ['cannon', 'missile', 'laser']) input.fire[n] = held.has(n);
-  input.hold = touch.device !== null || keys.has('Space');
+  input.hold = touch.device !== null || touch.tap || keys.has('Space');
+  touch.tap = false; // 한 장면보다 짧게 톡 눌러도 알아챈다
 }
 function knob(dx, dy) { const s = $('stick'); s.style.setProperty('--x', `${dx}px`); s.style.setProperty('--y', `${dy}px`); }
-function releaseAll() { keys.clear(); touch.arms.clear(); Object.assign(touch, { stick: null, device: null, x: 0, z: 0 }); knob(0, 0); Object.assign(input, { x: 0, z: 0, hold: false, fire: {} }); }
+function releaseAll() { keys.clear(); touch.arms.clear(); Object.assign(touch, { stick: null, device: null, tap: false, x: 0, z: 0 }); knob(0, 0); Object.assign(input, { x: 0, z: 0, hold: false, fire: {} }); }
 const center = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
-// 손가락에서 가장 가까운 무기. 단추보다 넓게 눌린다
-function armAt(x, y) {
+// 손가락에서 가장 가까운 단추. 단추보다 넓게 눌린다. 업그레이드 장치는 device로 답한다
+function buttonAt(x, y) {
   let best = null;
   let low = 1.55;
-  for (const b of arms) { if (b.hidden) continue; const c = center(b); const d = Math.hypot(x - c.x, y - c.y) / c.r; if (d < low) { low = d; best = b.dataset.arm; } }
-  return best;
+  const far = el => { const c = center(el); return Math.hypot(x - c.x, y - c.y) / c.r; };
+  for (const b of arms) { if (b.hidden) continue; const d = far(b); if (d < low) { low = d; best = b.dataset.arm; } }
+  const d = far($('device'));
+  return d < (sim.player.open ? 1.3 : 1) && d < low ? 'device' : best;
 }
 function steer(e) {
   const c = center($('stick'));
@@ -446,16 +479,18 @@ function steer(e) {
 shell.addEventListener('pointerdown', e => {
   if (screen !== 'play' || paused || ended || e.target.closest('#pauseButton, .card-screen')) return;
   e.preventDefault();
-  const d = center($('device'));
-  const nearDevice = Math.hypot(e.clientX - d.x, e.clientY - d.y) < d.r * 1.25;
-  const arm = armAt(e.clientX, e.clientY);
-  if (nearDevice && (sim.player.open || !arm)) { touch.device = e.pointerId; return; }
-  if (arm) { touch.arms.set(e.pointerId, arm); return; }
+  const on = buttonAt(e.clientX, e.clientY);
+  if (on === 'device') { touch.device = e.pointerId; touch.tap = true; return; }
+  if (on) { touch.arms.set(e.pointerId, on); return; }
   if (e.clientX < view.w * 0.5 && touch.stick === null) { touch.stick = e.pointerId; steer(e); }
 });
 shell.addEventListener('pointermove', e => {
   if (e.pointerId === touch.stick) steer(e);
-  else if (touch.arms.has(e.pointerId)) { const arm = armAt(e.clientX, e.clientY); if (arm) touch.arms.set(e.pointerId, arm); }
+  else if (touch.arms.has(e.pointerId)) {
+    const on = buttonAt(e.clientX, e.clientY);
+    // 무기를 누르던 엄지를 그대로 밀어 올려도 장치가 눌린다
+    if (on === 'device') { if (sim.player.open) { touch.arms.delete(e.pointerId); touch.device = e.pointerId; } } else if (on) touch.arms.set(e.pointerId, on);
+  }
 });
 const lift = e => {
   if (e.pointerId === touch.stick) { touch.stick = null; touch.x = touch.z = 0; knob(0, 0); }
@@ -463,7 +498,8 @@ const lift = e => {
   touch.arms.delete(e.pointerId);
 };
 for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, lift);
-for (const n of ['touchstart', 'touchmove']) $('hud').addEventListener(n, e => { if (!e.target.closest('#pauseButton')) e.preventDefault(); }, { passive: false }); // 쉬기 단추까지 막으면 click이 오지 않는다
+// 싸울 때는 아이폰이 길게 누르기를 가로채지 못하게 막는다. 쉬기 단추와 메뉴까지 막으면 click이 오지 않는다
+for (const n of ['touchstart', 'touchmove']) shell.addEventListener(n, e => { if (screen === 'play' && !paused && $('card').hidden && e.cancelable && !e.target.closest('#pauseButton, .turn')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => { if (screen === 'play') e.preventDefault(); });
 window.addEventListener('keydown', e => {

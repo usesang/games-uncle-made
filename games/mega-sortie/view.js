@@ -151,10 +151,10 @@ export function makeBattle({ stage, world, fx, craft, name, audio, shock }) {
       case 'guard': fx.put({ x: p.x, y: p.y, z: p.z, life: 0.3, size: 15 * p.size, frame: F.dome, color: '#ffb45a', gain: 0.8, add: 1, ease: 0.01, rot: 0 }); a.guard(); break;
       case 'bullethit': case 'bulletend': if (e.kind === 'torpedo') { fx.blast(e.x, 0.4, e.z, 2.4, 'sea'); a.splash(pan(e.x, p)); } else if (sea && e.type === 'bulletend') fx.splash(e.x, e.z, 1); else if (!sky) fx.sparks(e.x, 0.3, e.z, 5, 12, '#ff7a4a', 0.1); break;
       case 'surface': case 'dive': fx.splash(e.x, e.z, 3.4); a.splash(pan(e.x, p)); break;
-      case 'device': a.alarm(); break;
+      case 'device': a.energy(); for (let i = 0; i < 2; i++) fx.put({ x: p.x, y: p.y, z: p.z, life: 0.7 + i * 0.25, size: 5, grow: 30, frame: F.ring, color: '#ffb04a', gain: 2.2, add: 1, mode: 2, ease: 0.01 }); break;
+      case 'alert': a.alarm(); break;
       case 'charging': a.charge(true); break;
       case 'release': a.charge(false); break;
-      case 'energy': a.energy(); break;
       case 'transform': {
         a.charge(false); a.transform(); audio.layer(1);
         cine = 1; pop = 1; white = 1;

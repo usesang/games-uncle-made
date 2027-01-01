@@ -3,9 +3,11 @@
 
 export const DT = 1 / 60;
 export const RULE = {
-  danger: 1 / 3,     // 체력이 이 아래로 떨어지면 업그레이드 장치가 열린다
-  floor: 0.2,        // 장치가 열리는 순간에는 체력이 이보다 더 깎이지 않는다
-  mercy: 2.6,        // 장치가 열린 뒤 다치지 않는 시간
+  start: 0.45,       // 처음에 차 있는 업그레이드 에너지. 적을 부숴 가득 채우면 장치가 열린다
+  fill: 0.7,         // 적을 부술 때 차는 에너지의 배율
+  danger: 1 / 3,     // 체력이 이 아래로 떨어지면 비상 전력이 장치를 바로 연다. 한 판에 한 번
+  floor: 0.2,        // 위험해지는 순간 장치를 쓸 수 있으면 체력이 이보다 더 깎이지 않는다
+  mercy: 2.6,        // 그 뒤 다치지 않는 시간
   hold: 1.5,         // 꾹 눌러야 하는 시간
   giant: 15,         // 거대해져 있는 시간
   grow: 1.1,         // 커지는 데 걸리는 시간
@@ -17,7 +19,7 @@ export const RULE = {
 // speed 빠르기, limit 좌우로 갈 수 있는 거리, big 거대해졌을 때의 배율
 export const CRAFT = {
   tank: {
-    name: '거대 탱크', field: 'city', hp: 1250, speed: 17, accel: 4, turn: 3, limit: 32, radius: 4.2, y: 3.4, big: 2.3,
+    name: '거대 탱크', field: 'city', hp: 1450, speed: 17, accel: 4, turn: 3, limit: 32, radius: 4.2, y: 3.4, big: 2.3,
     arms: { cannon: { gap: 0.92, shots: 1, damage: 105, splash: 9, speed: 165 } },
     giant: {
       cannon: { gap: 0.72, shots: 3, damage: 125, splash: 15, speed: 190 },
@@ -36,7 +38,7 @@ export const CRAFT = {
     },
   },
   jet: {
-    name: '대형 전투기', field: 'sky', hp: 750, speed: 34, accel: 5, turn: 9, limit: 40, radius: 3.6, y: 0, big: 2.2,
+    name: '대형 전투기', field: 'sky', hp: 680, speed: 34, accel: 5, turn: 9, limit: 40, radius: 3.6, y: 0, big: 2.2,
     arms: {
       laser: { rate: 78, width: 0, heat: 4.2, cool: 2.6 },
       cannon: { gap: 0.115, shots: 2, damage: 5.2, splash: 0, speed: 230 },
@@ -129,7 +131,7 @@ export const FIELDS = {
 export const LEVELS = {
   easy: { name: '쉬움', hurt: 1, hp: 0.8, gap: 1.15, auto: true },
   normal: { name: '보통', hurt: 1, hp: 1, gap: 1, auto: false },
-  hard: { name: '어려움', hurt: 1.28, hp: 1.25, gap: 0.8, auto: false },
+  hard: { name: '어려움', hurt: 1.4, hp: 1.25, gap: 0.8, auto: false },
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -149,7 +151,7 @@ export function create({ craft = 'tank', level = 'normal', seed = Math.random() 
   const sky = craft === 'jet';
   const player = {
     x: 0, y: spec.y, z: 0, vx: 0, vz: 0, heading: 0, aim: 0, pitch: 0, hp: spec.hp, max: spec.hp, size: 1,
-    energy: 1, charge: 0, open: false, giant: 0, mercy: 1.5, hurt: 0, heat: 0, hot: false, lasing: false, beam: null,
+    energy: RULE.start, spare: true, charge: 0, open: false, alert: false, giant: 0, mercy: 1.5, hurt: 0, heat: 0, hot: false, lasing: false, beam: null,
     cool: {}, target: null, dead: false,
   };
   const state = { time: 0, wave: -1, waves: field.waves.length, rest: 1.6, phase: 'rest', foes: [], boss: null, shots: [], bullets: [], zones: [], kits: [], kills: 0, used: 0, over: false, won: false, front: 0 };
@@ -194,7 +196,7 @@ export function create({ craft = 'tank', level = 'normal', seed = Math.random() 
     p.hp -= lost;
     p.hurt = 0.35;
     const line = p.max * RULE.danger;
-    if (p.hp < line && before >= line && p.energy >= 1 && p.giant <= 0) {
+    if (p.hp < line && before >= line && (p.energy >= 1 || p.spare) && p.giant <= 0) {
       p.hp = Math.max(p.hp, p.max * RULE.floor);
       p.mercy = RULE.mercy;
     }
@@ -209,8 +211,7 @@ export function create({ craft = 'tank', level = 'normal', seed = Math.random() 
   function charge(amount) {
     const p = player;
     if (p.giant > 0 || p.energy >= 1) return;
-    p.energy = Math.min(1, p.energy + amount);
-    if (p.energy >= 1) emit('energy', {});
+    p.energy = Math.min(1, p.energy + amount * RULE.fill);
   }
   function strike(t, damage, x = t.x, y = t.y, z = t.z) {
     if (!alive(t)) return;
@@ -510,14 +511,19 @@ export function create({ craft = 'tank', level = 'normal', seed = Math.random() 
   }
   function device(hold, dt) {
     const p = player;
-    const open = !p.dead && p.giant <= 0 && p.energy >= 1 && p.hp < p.max * RULE.danger;
-    if (open !== p.open) { p.open = open; if (open) emit('device', {}); }
+    const low = !p.dead && p.giant <= 0 && p.hp < p.max * RULE.danger;
+    if (low && p.spare && p.energy < 1) { p.spare = false; p.energy = 1; }
+    // 한 번 열리면 쓸 때까지 닫히지 않는다. 수리 상자로 체력이 올라도 그대로다
+    const open = !p.dead && p.giant <= 0 && p.energy >= 1;
+    const alert = open && low;
+    if (open !== p.open) { p.open = open; if (open && !alert) emit('device', {}); }
+    if (alert !== p.alert) { p.alert = alert; if (alert) emit('alert', {}); }
     if (p.open && hold) {
       if (p.charge === 0) emit('charging', {});
       p.charge = Math.min(1, p.charge + dt / RULE.hold);
       if (p.charge >= 1) {
         p.charge = 0;
-        p.open = false;
+        p.open = p.alert = false;
         p.energy = 0;
         p.giant = RULE.giant;
         p.mercy = RULE.grow + 0.8;
