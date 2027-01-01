@@ -65,12 +65,11 @@ async function start(onProgress) {
   poser = await make(PoseLandmarker, data.pose, { numPoses: 1, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3 });
 
   faceapi = await import("./vendor/face-api.esm.js");
-  faceapi.env.monkeyPatch({
-    createCanvasElement: () => document.createElement("canvas"),
-    createImageElement: () => document.createElement("img"),
-    fetch: async (u, o) => (String(u).endsWith("face_recognition_model.bin") ? new Response(data.face) : fetch(u, o)),
-  });
-  await Promise.all([faceapi.nets.tinyFaceDetector, faceapi.nets.faceLandmark68TinyNet, faceapi.nets.faceRecognitionNet].map((n) => n.loadFromUri(url("models"))));
+  await Promise.all([faceapi.nets.tinyFaceDetector, faceapi.nets.faceLandmark68TinyNet].map((n) => n.loadFromUri(url("models"))));
+  // 큰 얼굴 모델은 이미 받아 둔 것을 넣는다. loadFromUri를 쓰면 접속할 때마다 다시 요청한다.
+  const list = await (await fetch(url("models/face_recognition_model-weights_manifest.json"))).json();
+  const read = faceapi.tf.io.weightsLoaderFactory(async () => [data.face.buffer]);
+  faceapi.nets.faceRecognitionNet.loadFromWeightMap(await read(list, ""));
 
   // 첫 계산은 오래 걸리니 시작하기 전에 한 번씩 돌려 둔다
   const blank = canvas(1280, 720);
