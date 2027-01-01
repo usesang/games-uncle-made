@@ -35,51 +35,70 @@ async function keep(path, onBytes) {
   const all = new Uint8Array(size);
   let at = 0;
   for (const p of parts) { all.set(p, at); at += p.length; }
-  await store?.put(address, new Response(all)).catch(() => {});
+  store?.put(address, new Response(all)).catch(() => {}); // 저장이 늦어도 기다리지 않는다
   return all;
 }
 
 let detector, poser, faceapi;
 let loading = null;
 
-export function loadVision(onProgress) {
-  loading ||= start(onProgress).catch((e) => { loading = null; throw e; });
+// onStep(진행 0~1, 지금 하는 일)
+export function loadVision(onStep) {
+  loading ||= start(onStep).catch((e) => { loading = null; throw e; });
   return loading;
 }
 
-async function start(onProgress) {
+// 무거운 계산은 화면을 멈추게 하니, 지금 하는 일이 화면에 나타난 다음에 시작한다
+const painted = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
+
+async function start(onStep) {
   const total = Object.values(FILES).reduce((s, f) => s + f[1], 0);
   let got = 0;
-  const count = (n) => { got += n; onProgress(Math.min(0.95, (got / total) * 0.95)); };
+  const down = "알아보는 프로그램을 받는 중이에요. 처음에만 약 35MB를 받아요";
+  onStep(0, down);
+  const count = (n) => { got += n; onStep(Math.min(0.8, (got / total) * 0.8), down); };
   const names = Object.keys(FILES);
   const data = Object.fromEntries((await Promise.all(names.map((n) => keep(FILES[n][0], count)))).map((b, i) => [names[i], b]));
 
-  const wasmBinaryPath = URL.createObjectURL(new Blob([data.wasm], { type: "application/wasm" }));
-  const files = { wasmLoaderPath: url("vision_wasm_internal.js"), wasmBinaryPath };
-  // 그래픽 장치를 쓰지 못하는 기기에서는 느려도 일반 계산으로 한다
-  const make = async (Task, model, options) => {
-    const open = (delegate) => Task.createFromOptions(files, { baseOptions: { modelAssetBuffer: model.slice(), delegate }, runningMode: "IMAGE", ...options });
-    try { return await open("GPU"); } catch (e) { console.warn("GPU 없이 시작", e); return open("CPU"); }
+  const step = async (at, text, work) => {
+    onStep(at, text);
+    await painted();
+    let timer = 0;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${text}: 1분 안에 끝나지 않음`)), 60000); });
+    try { return await Promise.race([work(), late]); } catch (e) { throw e.message?.startsWith(text) ? e : new Error(`${text}: ${e.message ?? e}`); } finally { clearTimeout(timer); }
   };
-  detector = await make(ObjectDetector, data.person, { categoryAllowlist: ["person"], scoreThreshold: 0.3, maxResults: 12 });
-  poser = await make(PoseLandmarker, data.pose, { numPoses: 1, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3 });
 
-  faceapi = await import("./vendor/face-api.esm.js");
-  await Promise.all([faceapi.nets.tinyFaceDetector, faceapi.nets.faceLandmark68TinyNet].map((n) => n.loadFromUri(url("models"))));
-  // 큰 얼굴 모델은 이미 받아 둔 것을 넣는다. loadFromUri를 쓰면 접속할 때마다 다시 요청한다.
-  const list = await (await fetch(url("models/face_recognition_model-weights_manifest.json"))).json();
-  const read = faceapi.tf.io.weightsLoaderFactory(async () => [data.face.buffer]);
-  faceapi.nets.faceRecognitionNet.loadFromWeightMap(await read(list, ""));
-
+  // 그래픽 장치(GPU)를 쓰지 않는다. 결과는 같은데, 사파리에서는 첫 계산을 준비하느라 몇십 초씩 화면이 멈춘다.
+  const files = { wasmLoaderPath: url("vision_wasm_internal.js"), wasmBinaryPath: URL.createObjectURL(new Blob([data.wasm], { type: "application/wasm" })) };
+  const make = (Task, model, options) => Task.createFromOptions(files, { baseOptions: { modelAssetBuffer: model, delegate: "CPU" }, runningMode: "IMAGE", ...options });
   // 첫 계산은 오래 걸리니 시작하기 전에 한 번씩 돌려 둔다
   const blank = canvas(1280, 720);
   brush(blank).fillRect(0, 0, 1280, 720);
-  findPeople(blank);
-  pose(blank, { x: 0, y: 0, z: 256 });
-  await face(blank, { x: 400, y: 100, w: 200, h: 500 });
-  await faceapi.detectFaceLandmarksTiny(canvas(112, 112));
-  await faceapi.computeFaceDescriptor(canvas(150, 150));
-  onProgress(1);
+  await step(0.82, "준비 1/4 사람 찾기", async () => {
+    detector = await make(ObjectDetector, data.person, { categoryAllowlist: ["person"], scoreThreshold: 0.3, maxResults: 12 });
+    findPeople(blank);
+  });
+  await step(0.87, "준비 2/4 자세 보기", async () => {
+    poser = await make(PoseLandmarker, data.pose, { numPoses: 1, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3 });
+    pose(blank, { x: 0, y: 0, z: 256 });
+  });
+  await step(0.92, "준비 3/4 얼굴 프로그램", async () => {
+    faceapi = await import("./vendor/face-api-wasm.esm.js");
+    faceapi.setWasmPaths(url(""));
+    await faceapi.tf.setBackend("wasm");
+    await faceapi.tf.ready();
+    await Promise.all([faceapi.nets.tinyFaceDetector, faceapi.nets.faceLandmark68TinyNet].map((n) => n.loadFromUri(url("models"))));
+    // 큰 얼굴 모델은 이미 받아 둔 것을 넣는다. loadFromUri를 쓰면 접속할 때마다 다시 요청한다.
+    const list = await (await fetch(url("models/face_recognition_model-weights_manifest.json"))).json();
+    const read = faceapi.tf.io.weightsLoaderFactory(async () => [data.face.buffer]);
+    faceapi.nets.faceRecognitionNet.loadFromWeightMap(await read(list, ""));
+  });
+  await step(0.96, "준비 4/4 얼굴 보기", async () => {
+    await face(blank, { x: 400, y: 100, w: 200, h: 500 });
+    await faceapi.detectFaceLandmarksTiny(canvas(112, 112));
+    await faceapi.computeFaceDescriptor(canvas(150, 150));
+  });
+  onStep(1, "준비 끝");
 }
 
 /* ---------- 카메라 ---------- */

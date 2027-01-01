@@ -15,9 +15,12 @@ export const hasVoice = () => Boolean(voice);
 
 // 아이폰은 손가락으로 누른 순간에 한 번 소리를 내야 그 뒤로 소리가 난다
 export function wakeSound() {
-  context ||= new (window.AudioContext || window.webkitAudioContext)();
-  context.resume?.();
-  if (synth && !synth.speaking) { const u = new SpeechSynthesisUtterance(" "); u.lang = "ko-KR"; u.volume = 0; synth.speak(u); }
+  // 소리를 못 내는 기기에서도 글자만으로 놀 수 있어야 한다
+  try {
+    context ||= new (window.AudioContext || window.webkitAudioContext)();
+    context.resume?.()?.catch?.(() => {});
+    if (synth && !synth.speaking) { const u = new SpeechSynthesisUtterance(" "); u.lang = "ko-KR"; u.volume = 0; synth.speak(u); }
+  } catch (e) { console.warn("소리 없이 진행", e); }
   pick();
 }
 

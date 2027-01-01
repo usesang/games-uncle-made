@@ -130,7 +130,7 @@ $("begin").onclick = async () => {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("이 브라우저에서는 카메라를 쓸 수 없음");
     await camera.open("back");
-    await loadVision((p) => { $("progress").style.width = `${Math.round(p * 100)}%`; if (p >= 0.94) $("loadingText").textContent = "거의 다 됐어요. 준비하고 있어요."; });
+    await loadVision((p, text) => { $("progress").style.width = `${Math.round(p * 100)}%`; $("loadingText").textContent = `${text} (${Math.round(p * 100)}%)`; });
     $("loading").hidden = true;
     $("begin").disabled = false;
     await openRegister();

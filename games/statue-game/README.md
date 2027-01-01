@@ -21,6 +21,7 @@
 - 아빠가 돌아보고 0.7초 뒤의 자세를 기준으로 삼고 3초쯤 지켜봅니다. 거리에 상관없이 몸통 길이에 견주어 잽니다.
 - 배경까지 함께 밀리면 휴대폰이 흔들린 것으로 보고 기준을 다시 잡습니다.
 - 이름은 얼굴, 옷 색, 체형(키에 견준 얼굴 크기)을 함께 보고 등록한 사람 가운데에서 고릅니다. 누구인지 확실하지 않으면 탈락시키지 않습니다.
+- 모든 계산은 CPU(WASM)로 합니다. 그래픽 장치(GPU)를 쓰면 결과는 같은데 사파리에서 첫 계산마다 4~10초씩 화면이 멈춥니다. 전체 준비가 34초쯤 걸려 아이폰에서 멈춘 것처럼 보였습니다.
 - 느린 기기에서는 적은 장으로 판정하고 지켜보는 시간을 6.5초까지 늘립니다.
 
 ## 사진과 이름
@@ -49,3 +50,4 @@
 - 아빠 얼굴과 옷은 첫 게임의 시안(`games/dinosaur-rescue/assets/concepts/dad-character-sheet-v1.png`)을 참고 그림으로 넣어 그렸습니다. 등이 잘 보이게 배낭만 뺐습니다.
 - [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) 1.5.0과 EfficientDet-Lite0, Pose Landmarker Lite 모델: Apache License 2.0 (`vendor/mediapipe-LICENSE.txt`, `vendor/mediapipe-NOTICE.txt`)
 - [@vladmandic/face-api](https://www.npmjs.com/package/@vladmandic/face-api) 1.7.15와 얼굴 모델: MIT License (`vendor/face-api-LICENSE.txt`)
+- [TensorFlow.js](https://www.npmjs.com/package/@tensorflow/tfjs-core) 4.22.0: Apache License 2.0 (`vendor/tensorflow-LICENSE.txt`). `vendor/face-api-wasm.esm.js`는 face-api의 `face-api.esm-nobundle.js`에 TensorFlow.js의 core, converter, wasm 백엔드만 esbuild로 묶은 것입니다.
