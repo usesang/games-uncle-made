@@ -188,5 +188,8 @@ each((stage, def) => {
 const lines = Object.values(median);
 for (let i = 1; i < lines.length; i++) for (const level of Object.keys(LEVELS)) assert.ok(lines[i][level] > lines[i - 1][level], `${i + 1}단계가 앞 단계보다 짧음 (${level})`);
 assert.ok(lines[4].normalBumps > lines[0].normalBumps * 2, '마지막 나무가 첫 나무보다 훨씬 어렵다');
+// 아이폰 홈 화면에서는 100vh가 보이는 높이보다 커서 아래 단추가 잘린다. 크기는 var(--vh)로 잰다
+const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/--(vh|free): \d+vh;/g, '');
+assert.doesNotMatch(css, /\dvh/, '화면 높이를 vh로 재면 안 된다');
 console.log('나무 오르기 시험 통과. 컴퓨터가 꼭대기에 닿는 시간(초):');
 for (const [name, line] of Object.entries(median)) console.log(`  ${name}: ${Object.keys(LEVELS).map(k => `${k} ${line[k].toFixed(0)}`).join(', ')}`);

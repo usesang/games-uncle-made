@@ -114,6 +114,8 @@
     const pause = $('pauseButton');
     const size = Math.max(44, 48 * k);
     shell.style.setProperty('--k', k);
+    shell.style.setProperty('--vh', `${h / 100}px`);
+    shell.style.setProperty('--free', `${h - inset('Top') - inset('Bottom')}px`);
     if (split) {
       const top = Math.max(8, inset('Top'));
       pause.style.left = `${w / 2 - size / 2}px`;
@@ -289,9 +291,18 @@
   }
 
   // ── 시작과 끝 ────────────────────────────────────────────
+  // 아이폰 홈 화면에서 열면 맨 아래에 그릴 수 없는 띠가 남는다. 띠를 바로 위와 비슷한 색으로 맞춘다
+  function paintEdge() {
+    let color = !$('turn').hidden ? '#1d6a70' : screen === 'title' ? (screenSize.split ? '#988947' : '#728046') : screen === 'map' ? '#d9f3d2' : scene.ground;
+    // 카드가 떠 있으면 화면처럼 어둡게
+    if (!$('card').hidden || !$('setup').hidden) color = '#' + [0x12, 0x34, 0x3b].map((veil, i) => Math.round(veil * 0.65 + parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * 0.35).toString(16).padStart(2, '0')).join('');
+    document.documentElement.style.background = color;
+    document.querySelector('meta[name=theme-color]').content = color;
+  }
   function show(next) {
     screen = next;
     shell.dataset.screen = next;
+    paintEdge();
     $('titleScreen').inert = next !== 'title';
     $('mapScreen').inert = next !== 'map';
   }
@@ -366,6 +377,7 @@
     $('card').firstElementChild.classList.toggle('win', Boolean(pose));
     if (pose) portrait($('cardArt'), pose, 1.06);
     $('card').hidden = false;
+    paintEdge();
     $('cardMain').focus({ preventScroll: true });
   }
   function pause() {
@@ -459,6 +471,7 @@
   function checkTurn() {
     const wrong = screen === 'play' && mode === 'duo' && !screenSize.split && phase !== 'end';
     $('turn').hidden = !wrong;
+    paintEdge();
     if (wrong) dropInputs();
   }
 
@@ -1039,12 +1052,13 @@
   $('turnSolo').addEventListener('click', () => { toTitle(); openSetup(); });
   $('duoButton').addEventListener('click', () => { mode = 'duo'; audio.unlock(); audio.play('tap'); openMap(); });
   $('cpuButton').addEventListener('click', openSetup);
-  $('setupBack').addEventListener('click', () => { $('setup').hidden = true; });
+  $('setupBack').addEventListener('click', () => { $('setup').hidden = true; paintEdge(); });
   $('setupGo').addEventListener('click', () => { mode = 'cpu'; audio.play('tap'); openMap(); });
   function openSetup() {
     audio.unlock();
     audio.play('tap');
     $('setup').hidden = false;
+    paintEdge();
     choose();
   }
   function choose() {
@@ -1077,6 +1091,7 @@
     layout();
     const turned = wasSplit !== null && wasSplit !== screenSize.split;
     wasSplit = screenSize.split;
+    paintEdge();
     if (screen !== 'play') return;
     if (turned) dropInputs();
     if (turned && phase === 'run') pause();
