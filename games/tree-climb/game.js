@@ -92,6 +92,10 @@
     const split = w > h;
     const k = split ? clamp(Math.min(h / 390, w / 844), 0.84, 1.8) : clamp(w / 390, 0.84, 1.7);
     const safe = getComputedStyle($('safeArea'));
+    // 아이폰 홈 화면에서 막 열려 화면이 아직 짧으면 그만큼 아래에 띠가 있다
+    const gap = window.screen.height - window.innerHeight;
+    const short = navigator.standalone && h > w && Math.abs(window.screen.width - w) < 2 && parseFloat(safe.paddingTop) > 0 && gap > 0 && gap <= 100;
+    document.documentElement.style.setProperty('--band', `${short ? gap : 0}px`);
     const inset = side => parseFloat(safe[`padding${side}`]) || 0;
     const strip = split ? Math.round(54 * k) : 0;
     Object.assign(screenSize, { w, h, ratio, k, split, strip });
@@ -107,7 +111,7 @@
       // 부스터 버튼이 오른쪽 길의 아이를 가리지 않게 나무를 조금 왼쪽에 둔다
       const margin = (room - trunk) / 2;
       const shift = clamp((84 * k * settings.size) / 100 - margin, 0, margin * 0.25);
-      return { ...v, h, U, trunk, lane: trunk / 3, cx: v.x + v.inL + room / 2 - shift, at: h * (split ? 0.53 : 0.56), chute: Math.min(0.86 * U, (margin - shift) * 0.86), robot: mode === 'cpu' && v.who !== hero };
+      return { ...v, h, U, trunk, lane: trunk / 3, cx: v.x + v.inL + room / 2 - shift, at: h * (split ? 0.53 : 0.61), chute: Math.min(0.86 * U, (margin - shift) * 0.86), robot: mode === 'cpu' && v.who !== hero };
     });
     for (const view of views) { view.bark = bakeTrunk(view); view.paths = new Map(); }
 
@@ -291,7 +295,7 @@
   }
 
   // ── 시작과 끝 ────────────────────────────────────────────
-  // 아이폰 홈 화면에서 열면 맨 아래에 그릴 수 없는 띠가 남는다. 띠를 바로 위와 비슷한 색으로 맞춘다
+  // 아이폰 홈 화면에서 막 열리면 맨 아래에 그릴 수 없는 띠가 잠깐 남는다 (style.css의 뿌리 높이 참고). 띠를 바로 위와 비슷한 색으로 맞춘다
   function paintEdge() {
     let color = !$('turn').hidden ? '#1d6a70' : screen === 'title' ? (screenSize.split ? '#988947' : '#728046') : screen === 'map' ? '#d9f3d2' : scene.ground;
     // 카드가 떠 있으면 화면처럼 어둡게

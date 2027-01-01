@@ -35,7 +35,16 @@ function show(name) {
   paintEdge();
 }
 
-// 아이폰 홈 화면에서 열면 맨 아래에 그릴 수 없는 띠가 남는다. 띠를 바로 위와 같은 색으로 맞춘다.
+// 아이폰 홈 화면에서 막 열리면 화면이 상태 표시줄만큼 짧아 맨 아래에 그릴 수 없는 띠가 잠깐 남는다 (style.css의 뿌리 높이 참고).
+// 띠의 높이를 재어 아래 여백을 겹쳐 두지 않게 한다.
+function measureBand() {
+  const gap = window.screen.height - innerHeight;
+  const short = navigator.standalone && upright() && Math.abs(window.screen.width - innerWidth) < 2 && gap > 0 && gap <= 100 && parseFloat(getComputedStyle($("intro")).paddingTop) > 12;
+  document.documentElement.style.setProperty("--band", `${short ? gap : 0}px`);
+}
+addEventListener("resize", measureBand);
+
+// 띠를 바로 위와 같은 색으로 맞춘다.
 function paintEdge() {
   const color = screen === "play" ? ($("play").classList.contains("turned") ? "#d8392b" : "#2fa866") : screen === "register" && upright() ? "#f3dfb5" : "#173d43";
   document.documentElement.style.background = color;
@@ -592,4 +601,5 @@ document.addEventListener("gesturestart", (e) => e.preventDefault());
 
 drawLevels($("levels"));
 drawLevels($("menuLevels"));
+measureBand();
 show("intro");

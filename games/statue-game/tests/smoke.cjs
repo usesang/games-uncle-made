@@ -116,8 +116,9 @@ const person = (noise = 2, change = () => [0, 0]) => STAND.map(([x, y, v], j) =>
   assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<script"), "프로그램보다 먼저 막아야 한다");
 
   // 아이폰 홈 화면에서는 100vh가 실제로 보이는 높이보다 커서, 화면 높이로 쓰면 아래 버튼이 잘린다
-  const css = require("node:fs").readFileSync(path.join(__dirname, "../style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(css, /height:\s*100vh/, "화면 높이를 100vh로 두면 안 된다");
+  const css = require("node:fs").readFileSync(path.join(__dirname, "../style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace("html, body { height: 100vh; }", "뿌리");
+  assert.match(css, /display-mode: fullscreen\) \{ 뿌리 \}/, "뿌리가 100vh라야 아이폰이 화면을 끝까지 늘린다");
+  assert.doesNotMatch(css, /height:\s*100vh/, "안쪽 요소의 높이를 100vh로 두면 안 된다");
 
   console.log("판정 규칙 시험 통과");
 })().catch((e) => { console.error(e); process.exit(1); });

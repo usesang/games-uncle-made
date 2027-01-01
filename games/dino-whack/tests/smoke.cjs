@@ -157,7 +157,8 @@ const tests = {
   },
   '화면 높이를 vh로 재지 않는다'() {
     // 아이폰 홈 화면에서는 100vh가 보이는 높이보다 커서 아래 단추가 잘린다
-    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/--(vh|free): \d+vh;/g, '');
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/--(vh|free): \d+vh;/g, '').replace('html, body { height: 100vh; }', '뿌리');
+    assert.match(css, /display-mode: fullscreen\) \{ 뿌리 \}/, '뿌리가 100vh라야 아이폰이 화면을 끝까지 늘린다');
     assert.doesNotMatch(css, /\dvh/, 'var(--vh)를 쓴다');
   },
   '가만히 있으면 통과하지 못한다'() {

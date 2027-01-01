@@ -1,11 +1,16 @@
 :root {
   --ink: #4a2a1a; --cream: #fff8e7; --sun: #ffd15c; --teal: #1f8f86; --go: #2fa866; --stop: #d8392b;
   --t: max(12px, env(safe-area-inset-top, 0px)); --r: max(14px, env(safe-area-inset-right, 0px));
-  --b: max(12px, env(safe-area-inset-bottom, 0px)); --l: max(14px, env(safe-area-inset-left, 0px));
+  --band: 0px; /* 늘어나기 전에 남는 띠의 높이. 띠가 있으면 아래 여백을 겹쳐 두지 않는다 */
+  --b: max(12px, calc(env(safe-area-inset-bottom, 0px) - var(--band))); --l: max(14px, env(safe-area-inset-left, 0px));
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #173d43; }
+/* 아이폰 홈 화면에서 세로로 열면 처음에 화면이 상태 표시줄만큼 짧아 맨 아래에 띠가 남는다.
+   뿌리를 100vh로 잡으면 아이폰이 화면을 끝까지 늘린다. 안쪽 요소만 100vh로 늘리면 띠는 그대로이고 아래가 잘린다.
+   브라우저 탭에서는 100vh가 보이는 곳보다 크니 설치한 앱에서만 쓴다 */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }
 body { color: var(--ink); font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; font-weight: 700; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 button, a, input { font: inherit; color: inherit; touch-action: manipulation; }
 button { cursor: pointer; }
@@ -34,9 +39,6 @@ h1 { font-size: clamp(24px, 6.5vmin, 42px); } h2 { font-size: clamp(18px, 4.6vmi
 #loading { display: grid; gap: 8px; font-size: 15px; }
 .hint { position: absolute; top: var(--t); left: 50%; z-index: 2; width: max-content; max-width: calc(100% - 150px); padding: 8px 18px; transform: translateX(-50%); text-align: center; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; font-size: clamp(16px, 4.4vmin, 24px); }
 
-/* 아이폰 홈 화면에서 열면 상태 표시줄 높이만큼 아래에 그릴 수 없는 띠가 남는다.
-   높이를 100vh로 늘리면 그만큼 버튼이 잘리니 늘리지 않고, 띠의 색만 game.js의 paintEdge가 화면에 맞춘다. */
-
 /* 등록 */
 #register { display: flex; justify-content: flex-end; }
 #register .side { display: flex; flex-direction: column; gap: 10px; width: min(44vw, 330px); height: 100%; padding: var(--t) var(--r) var(--b) 16px; background: #f3dfb5; border-left: 4px solid var(--ink); }
@@ -56,11 +58,13 @@ h1 { font-size: clamp(24px, 6.5vmin, 42px); } h2 { font-size: clamp(18px, 4.6vmi
 body.register #video { width: calc(100% - min(44vw, 330px)); }
 @media (max-height: 440px) { #intro .panel { gap: 7px; padding: 12px 20px; line-height: 1.35; } #intro .tips { font-size: 14px; } #intro .btn { min-height: 46px; } #intro .home { padding: 8px 16px; } }
 @media (orientation: portrait) {
+  /* 아래 칸은 네 명의 이름이 들어갈 만큼만 쓰고 나머지는 카메라에 준다 */
+  body { --side: min(46%, calc(250px + var(--b))); }
   #register { align-items: flex-end; }
-  #register .side { width: 100%; height: 46%; border-left: 0; border-top: 4px solid var(--ink); padding: 12px var(--r) var(--b) var(--l); }
+  #register .side { width: 100%; height: var(--side); border-left: 0; border-top: 4px solid var(--ink); padding: 12px var(--r) var(--b) var(--l); }
   #register .hint { left: 50%; max-width: calc(100% - 28px); }
-  .guide { left: 50%; top: 9%; bottom: 48%; width: 44vw; }
-  body.register #video { width: 100%; height: 54%; }
+  .guide { left: 50%; top: calc(var(--t) + 60px); bottom: calc(var(--side) + 14px); width: 50vw; }
+  body.register #video { width: 100%; height: calc(100% - var(--side)); }
 }
 
 /* 출발선 */

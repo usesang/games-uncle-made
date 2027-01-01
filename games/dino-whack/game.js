@@ -95,6 +95,10 @@
     const wide = w > h;
     const k = wide ? clamp(Math.min(h / 390, w / 844), 0.84, 1.9) : clamp(w / 390, 0.84, 1.8);
     const safe = getComputedStyle($('safeArea'));
+    // 아이폰 홈 화면에서 막 열려 화면이 아직 짧으면 그만큼 아래에 띠가 있다
+    const gap = window.screen.height - window.innerHeight;
+    const short = navigator.standalone && h > w && Math.abs(window.screen.width - w) < 2 && parseFloat(safe.paddingTop) > 0 && gap > 0 && gap <= 100;
+    document.documentElement.style.setProperty('--band', `${short ? gap : 0}px`);
     const inset = side => parseFloat(safe[`padding${side}`]) || 0;
     const [inL, inR, inT, inB] = ['Left', 'Right', 'Top', 'Bottom'].map(inset);
     const rows = sim ? sim.rule.rows : 2;
@@ -103,7 +107,7 @@
     const hud = top + pauseSize + 4 * k; // 위쪽 정보가 끝나는 곳
     // 아이의 키. 가로에서는 양옆에, 세로에서는 아래 양쪽에 선다
     const kid = wide ? Math.min(h * 0.47, (w - inL - inR) * 0.235) : Math.min(h * 0.235, w * 0.5);
-    const foot = h - Math.max(wide ? 8 : 14, inB * (wide ? 0.55 : 1) + 2);
+    const foot = h - Math.max(wide ? 8 : 14, inB * 0.55 + 2); // 발은 홈 표시줄 가까이 내려도 된다
     const side = wide ? Math.max(inL, 4) + kid * 0.34 : w * 0.21;
     const sideR = wide ? w - Math.max(inR, 4) - kid * 0.34 : w * 0.79;
     const left = wide ? side + kid * 0.2 : 6;
@@ -124,7 +128,7 @@
     });
     const slam = Math.round(clamp((wide ? 68 : 82) * k, 60, 130));
     const slamX = wide ? w - Math.max(12, inR) - slam : w / 2 - slam / 2;
-    const slamY = wide ? hud + 4 * k : foot - slam - 6 * k;
+    const slamY = wide ? hud + 4 * k : Math.min(foot - 6 * k, h - inB) - slam;
     Object.assign(view, { w, h, ratio, k, wide, inL, inR, inT, inB, top, hud, kid, foot, kidX: [side, sideR], colW, cx, holeW, size, step, pauseSize, slam, slamX, slamY });
     const pause = $('pauseButton');
     shell.style.setProperty('--k', k);
@@ -384,7 +388,7 @@
   });
 
   // ── 시작과 끝 ────────────────────────────────────────────
-  // 아이폰 홈 화면에서 열면 맨 아래에 그릴 수 없는 띠가 남는다. 띠를 바로 위와 같은 색으로 맞춘다
+  // 아이폰 홈 화면에서 막 열리면 맨 아래에 그릴 수 없는 띠가 잠깐 남는다 (style.css의 뿌리 높이 참고). 띠를 바로 위와 같은 색으로 맞춘다
   function paintEdge() {
     const color = screen === 'title' ? (view.wide ? '#899a42' : '#678726') : screen === 'map' ? '#d9f3d2' : SCENES[stage].edge[$('card').hidden ? 0 : 1];
     document.documentElement.style.background = color;
