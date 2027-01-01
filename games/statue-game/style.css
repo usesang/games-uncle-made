@@ -68,10 +68,14 @@ body.register #video { width: calc(100% - min(44vw, 330px)); }
 .tag b { position: absolute; left: 50%; bottom: 6px; padding: 4px 18px; transform: translateX(-50%); color: #fff; background: var(--c); border-radius: 12px; font-size: clamp(22px, 8vmin, 44px); white-space: nowrap; }
 .corner { position: absolute; right: var(--r); bottom: calc(var(--b) + 4px); z-index: 2; }
 
-/* 놀이 */
+/* 놀이: 세로에서는 아빠의 등이 화면을 가득 채운다 */
 #play { background: #8ec5ea; overflow: hidden; }
 #stage { position: absolute; top: 0; left: 50%; width: max(100vw, 100vh * 1.7742); aspect-ratio: 1100 / 620; transform: translateX(-50%); }
 #stage img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (orientation: portrait) {
+  #turnArt { transform: translateX(5%); }
+  #play #line { width: 92%; font-size: clamp(34px, 15vmin, 84px); bottom: calc(var(--b) + 12vmin); }
+}
 #touch { position: absolute; left: 35%; top: 16%; width: 30%; height: 66%; padding: 0; background: none; border: 0; border-radius: 30px; touch-action: none; }
 #play::after { content: ""; position: absolute; inset: 0; border: clamp(12px, 4vmin, 26px) solid var(--go); border-radius: clamp(20px, 8vmin, 50px); box-shadow: 0 0 0 60px var(--go); pointer-events: none; }
 #play.turned::after { border-color: var(--stop); box-shadow: 0 0 0 60px var(--stop); }

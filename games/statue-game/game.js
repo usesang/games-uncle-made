@@ -32,16 +32,18 @@ function show(name) {
   document.body.className = name;
   $("video").classList.toggle("mirror", camera.side === "front");
   $("pause").hidden = name !== "play" && name !== "lineup";
-  checkTurn();
 }
 
-const upright = () => matchMedia("(orientation: portrait)").matches && matchMedia("(pointer: coarse)").matches;
-function checkTurn() {
-  const need = upright() && screen === "play";
-  if (need && $("rotate").hidden && $("menu").hidden) pause(true);
-  $("rotate").hidden = !need;
-}
-matchMedia("(orientation: portrait)").addEventListener("change", checkTurn);
+// 세로로도 가로로도 놀 수 있다. 도중에 돌리면 카메라 화면의 자리가 모두 바뀌니 다시 찾는다.
+const upright = () => matchMedia("(orientation: portrait)").matches;
+let turning = 0;
+matchMedia("(orientation: portrait)").addEventListener("change", () => {
+  clearTimeout(turning);
+  turning = setTimeout(() => {
+    if (screen === "play" && $("menu").hidden) pause(true);
+    if (screen === "lineup" && $("menu").hidden && $("place").hidden) openLineup(false).catch(fail);
+  }, 400);
+});
 
 // 그림만 돌려 놓고 판정과 터치는 쉬게 할 때는 idle에 turned를 따로 준다
 function setPhase(next, turned = next === "watch") {
@@ -245,10 +247,6 @@ function find(frame) {
 // 뒤 카메라로 찍은 모습과 견주어 이름을 붙인다. 세 번 이어서 같으면 정해진 것으로 본다.
 async function recognize(me) {
   let same = 0, last = "";
-  // 세로로 들고 있으면 옆으로 선 사람이 다 안 보인다
-  while (me === run && upright()) { $("rotate").hidden = false; await wait(150); }
-  if (me !== run) return;
-  $("rotate").hidden = true;
   $("lineupText").textContent = "출발선에 나란히 서 주세요. 누구인지 보고 있어요";
   say("출발선에 나란히 서 주세요");
   while (me === run) {
@@ -269,7 +267,7 @@ async function recognize(me) {
     } else { people.forEach((p) => { p.track = null; }); same = 0; }
     drawTags(frame, me);
     const missing = people.filter((p) => !p.track);
-    $("lineupText").textContent = missing.length ? `${callNames(missing.map((p) => p.name))} 안 보여요` : "누구인지 보고 있어요";
+    $("lineupText").textContent = missing.length ? `${callNames(missing.map((p) => p.name))} 안 보여요${upright() && people.length > 1 ? ". 더 붙어 서거나 휴대폰을 가로로 눕혀 주세요" : ""}` : "누구인지 보고 있어요";
     $("go").hidden = missing.length === people.length;
     if (same >= 2 && !missing.length) break;
     if (hurry && missing.length < people.length) { people.forEach((p) => { p.playing = Boolean(p.track); }); break; }
@@ -366,7 +364,6 @@ async function startPlay(fresh) {
   hush();
   if (fresh) { round = 0; record = []; people.forEach((p) => { p.out = false; p.lost = false; }); }
   show("play");
-  if (upright()) return;
   drawNumbers();
   drawCards();
   setPhase("idle");
