@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1216">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="거대 탱크, 거대 배, 대형 전투기 중 하나가 되어 로봇 군단과 싸우는 입체 전투 게임">
+  <title>초거대 출격</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/title.woff2" crossorigin>
+  <link rel="stylesheet" href="../../install.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="vendor/three.min.js">
+</head>
+<body>
+  <main id="shell" class="shell" data-screen="title">
+    <canvas id="game" aria-label="거대한 탈것을 조종해 로봇 군단과 싸우는 게임"></canvas>
+    <div id="safeArea" class="safe-area" aria-hidden="true"></div>
+
+    <section id="hud" class="hud" aria-label="전투 상황">
+      <div class="hp" id="hpBox"><div class="hp-name"><strong id="craftName"></strong><span id="hpText"></span></div><div class="bar"><i id="hpGhost" class="ghost"></i><i id="hpFill" class="fill"></i><b class="mark"></b></div></div>
+      <div class="wave" id="waveBox"><span id="waveText"></span><div id="wavePips" class="pips"></div></div>
+      <div class="boss" id="bossBox" hidden><strong id="bossName"></strong><div class="bar"><i id="bossFill" class="fill"></i></div><span id="bossHint"></span></div>
+      <button id="pauseButton" class="pause-button" type="button" aria-label="게임 일시정지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <div id="stick" class="stick" role="group" aria-label="방향 조종간"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8l7 10H43zM50 92l7-10H43zM8 50l10-7v14zM92 50l-10-7v14z"/></svg><span id="knob" class="knob"></span></div>
+      <div id="pad" class="pad" role="group" aria-label="무기">
+        <button class="arm" data-arm="laser" type="button" aria-label="레이저"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 42L30 18" class="beam"/><path d="M33 4l2.6 8.4L44 15l-8.4 2.6L33 26l-2.6-8.4L22 15l8.4-2.6z"/><path d="M4 30l8-8M18 44l8-8" class="thin"/></svg><span>레이저</span></button>
+        <button class="arm" data-arm="missile" type="button" aria-label="미사일"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M43 5c-9 0-16 4-21 10l-9 11 9 9 11-9c6-5 10-12 10-21z"/><path d="M14 17l-9 4 6 6zM31 34l-4 9-6-6z"/><path d="M12 30c-5 2-6 7-7 13 6-1 11-2 13-7z" class="hot"/></svg><span>미사일</span></button>
+        <button class="arm main" data-arm="cannon" type="button" aria-label="대포"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 27l25-15 5 8L10 36z"/><path d="M32 9l6-3 8 13-6 4z"/><circle cx="13" cy="36" r="8"/><path d="M42 3l3-3M46 8l2-1M37 2V0" class="thin"/></svg><span>대포</span></button>
+      </div>
+      <button id="device" class="device" type="button" aria-label="업그레이드 장치. 위험할 때 꾹 누르면 거대해집니다"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><path class="track" d="M50 4L90 27V73L50 96L10 73V27Z" pathLength="100"/><path class="energy" d="M50 4L90 27V73L50 96L10 73V27Z" pathLength="100"/><path class="press" d="M50 4L90 27V73L50 96L10 73V27Z" pathLength="100"/></svg><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l14 15h-8v9H18v-9h-8z"/><path d="M18 33h12v4H18zM18 40h12v4H18z"/></svg><span id="deviceText">업그레이드</span></button>
+      <div id="prompt" class="prompt" aria-live="assertive" hidden><strong>위험!</strong><span>업그레이드 장치를 꾹 눌러!</span></div>
+    </section>
+    <div id="shout" class="shout" aria-live="polite"><small id="shoutSmall"></small><strong id="shoutBig"></strong></div>
+
+    <section id="titleScreen" class="title-screen" aria-labelledby="gameTitle">
+      <img class="title-art" src="assets/title.webp" alt="노을 진 전장에 선 거대한 탱크와 전함과 전투기" draggable="false">
+      <div class="title-main">
+        <h1 id="gameTitle" class="logo"><span class="logo-small">탱크 · 배 · 전투기</span><span class="logo-big">초거대<br>출격</span><span class="logo-tag">시험판</span></h1>
+        <p id="loading" class="loading" role="status">격납고 문을 여는 중…</p>
+        <button id="startButton" class="main-button" type="button" hidden>탈것 고르기</button>
+      </div>
+      <div class="title-tools"><button class="chip" type="button" data-install-trigger hidden>앱 설치</button><button class="chip" type="button" data-sound>소리 끄기</button></div>
+      <div class="title-links"><a class="copyright" href="mailto:usesang+code@gmail.com" aria-label="usesang에게 이메일 보내기">©usesang</a><a class="chip" href="../../">← 모음집</a></div>
+    </section>
+
+    <section id="selectScreen" class="select-screen" aria-labelledby="selectTitle" inert>
+      <header><button id="selectBack" class="chip" type="button">← 뒤로</button><h2 id="selectTitle">무엇을 타고 출격할까?</h2><div id="levels" class="levels" role="radiogroup" aria-label="난이도"></div></header>
+      <div id="picks" class="picks"></div>
+      <div id="sheet" class="sheet" aria-live="polite">
+        <div class="sheet-name"><strong id="sheetName"></strong><span id="sheetLine"></span></div>
+        <div id="sheetArms" class="sheet-arms"></div>
+        <div id="sheetStats" class="sheet-stats"></div>
+        <button id="launch" class="main-button launch" type="button">출격!</button>
+      </div>
+    </section>
+
+    <section id="card" class="card-screen" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden>
+      <div class="card">
+        <p id="cardKicker" class="kicker"></p>
+        <h2 id="cardTitle"></h2>
+        <p id="cardText"></p>
+        <div id="cardFacts" class="facts" hidden></div>
+        <div id="cardSettings" class="settings" hidden>
+          <label>단추 크기<input id="sizeRange" type="range" min="80" max="130" step="5"></label>
+          <label>단추 진하기<input id="inkRange" type="range" min="40" max="100" step="5"></label>
+        </div>
+        <button id="cardMain" class="main-button" type="button"></button>
+        <div class="card-links"><button id="cardRestart" class="chip" type="button">처음부터 다시</button><button id="cardSelect" class="chip" type="button">다른 탈것 고르기</button><button class="chip" type="button" data-sound>소리 끄기</button><a class="chip" href="../../">모음집</a></div>
+      </div>
+    </section>
+
+    <div id="veil" class="veil" aria-hidden="true"></div>
+    <section id="turn" class="turn" aria-label="가로로 돌려 주세요"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="16" width="44" height="80" rx="8"/><path d="M20 84c4 16 18 26 36 27M56 111l-9-7M56 111l-8 6"/></svg><strong>휴대폰을 가로로 돌려 주세요</strong><span>넓은 전장에서 두 엄지로 싸워요</span><a class="chip" href="../../">← 모음집</a></section>
+  </main>
+  <script type="module" src="game.js"></script>
+  <script src="../../install.js" defer></script>
+</body>
+</html>
