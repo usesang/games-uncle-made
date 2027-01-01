@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <!-- 찍은 사진과 이름이 밖으로 나가지 못하게 다른 주소로의 연결을 모두 막는다 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; form-action 'none'; base-uri 'none'">
+  <meta name="theme-color" content="#173d43">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="화면 속 아빠가 술래! 카메라로 움직임을 알아보는 무궁화 꽃이 피었습니다">
+  <title>무궁화 꽃이 피었습니다</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+
+  <section id="intro" class="screen">
+    <div class="panel">
+      <p class="badge">시험판</p>
+      <h1>무궁화 꽃이 피었습니다</h1>
+      <p>화면 속 아빠가 술래예요. 아빠가 등을 보일 때 다가가고, 돌아보면 멈춰요. 들키지 않고 아빠의 등을 터치하면 이겨요!</p>
+      <ul class="tips">
+        <li>무음 모드를 끄고 소리를 크게 키워 주세요.</li>
+        <li>서로 다른 색 옷을 입으면 이름을 더 잘 맞혀요.</li>
+        <li>바닥에 걸려 넘어질 물건을 치워 주세요.</li>
+        <li>사진과 이름은 이 기기 안에서만 쓰고 저장하지 않아요.</li>
+      </ul>
+      <button id="begin" class="btn">시작하기</button>
+      <div id="loading" hidden><div class="bar"><i id="progress"></i></div><p id="loadingText">알아보는 프로그램을 받는 중이에요. 처음에만 약 35MB를 받아요.</p></div>
+      <p id="error" class="error" role="alert" hidden></p>
+      <a class="home" href="../../">모음집으로</a>
+    </div>
+  </section>
+
+  <section id="register" class="screen" hidden>
+    <div class="guide" aria-hidden="true"></div>
+    <p id="registerHint" class="hint" role="status">머리부터 발까지 보이게 한 명씩 찍어요</p>
+    <div class="side">
+      <label for="name">이름</label>
+      <input id="name" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="예: 주안">
+      <button id="snap" class="btn">찰칵!</button>
+      <div id="people" class="people"></div>
+      <button id="registered" class="btn teal" disabled>다 찍었어요</button>
+    </div>
+  </section>
+
+  <section id="lineup" class="screen" hidden>
+    <p id="lineupText" class="hint" role="status"></p>
+    <div id="tags"></div>
+    <div id="place" class="panel place">
+      <h2>휴대폰을 가로로 세워 주세요</h2>
+      <p>아이 가슴 높이쯤의 의자나 탁자에 벽이나 책으로 단단히 받쳐요. 화면이 출발선을 보게 두고 3m쯤 떨어져 서요.</p>
+      <div class="levels" id="levels" role="group" aria-label="판정 기준"></div>
+      <button id="placed" class="btn">세웠어요</button>
+    </div>
+    <button id="go" class="btn corner" hidden>바로 시작</button>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div id="stage">
+      <img id="backArt" src="assets/back.webp" alt="나무에 기대 등을 보이는 아빠">
+      <img id="turnArt" src="assets/turn.webp" alt="돌아본 아빠" hidden>
+      <button id="touch" aria-label="아빠 등 터치"></button>
+    </div>
+    <div id="cards"></div>
+    <p id="line" role="status"></p>
+    <div id="numbers"></div>
+  </section>
+
+  <section id="result" class="screen" hidden>
+    <div class="panel">
+      <h1 id="resultTitle"></h1>
+      <div class="row">
+        <button id="again" class="btn">한 판 더</button>
+        <button id="fresh" class="btn teal">새 게임</button>
+        <a class="btn plain" href="../../">모음집</a>
+      </div>
+      <h2>이번 판 기록</h2>
+      <p class="small">흔들림이 100이 넘으면 탈락이에요. 잘못 판정했으면 이 화면을 찍어 두세요.</p>
+      <div id="record"></div>
+    </div>
+  </section>
+
+  <div id="ask" class="cover" hidden><div class="panel"><h2 id="askTitle"></h2><div id="askButtons" class="row"></div></div></div>
+
+  <div id="menu" class="cover" hidden>
+    <div class="panel">
+      <h2>잠깐 멈춤</h2>
+      <div class="levels" id="menuLevels" role="group" aria-label="판정 기준"></div>
+      <div class="row">
+        <button id="resume" class="btn">계속하기</button>
+        <button id="relineup" class="btn teal">이름 다시 확인</button>
+        <button id="menuFresh" class="btn plain">새 게임</button>
+        <button id="toggleNumbers" class="btn plain">숫자 숨기기</button>
+        <a class="btn plain" href="../../">모음집</a>
+      </div>
+    </div>
+  </div>
+
+  <button id="pause" aria-label="일시정지" hidden>Ⅱ</button>
+  <div id="rotate" class="cover" hidden><div class="panel"><h2>휴대폰을 가로로 돌려 주세요</h2><p>돌려도 그대로면 화면 회전 잠금을 풀어 주세요.</p></div></div>
+  <noscript>게임을 하려면 자바스크립트를 켜 주세요.</noscript>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
