@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173d43">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="주안이와 시안이가 나무를 타고 올라가 꼭대기의 보물을 먼저 찾는 둘이서 하는 대결 게임">
+  <title>주안이와 시안이: 나무 오르기</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/jua.woff2" crossorigin>
+  <link rel="stylesheet" href="../../install.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="shell" class="shell" data-screen="title">
+    <canvas id="game" aria-label="나무를 타고 올라가는 게임"></canvas>
+    <div id="safeArea" class="safe-area" aria-hidden="true"></div>
+
+    <div id="pads" class="pads"></div>
+    <button id="pauseButton" class="round-button" type="button" aria-label="게임 일시정지"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
+    <div id="announcement" class="announcement" aria-live="polite"></div>
+
+    <section id="titleScreen" class="title-screen" aria-labelledby="gameTitle">
+      <picture>
+        <source media="(orientation: portrait)" srcset="assets/title-tall.webp">
+        <img id="titleArt" class="title-art" src="assets/title.webp" alt="날개를 단 주안이와 나무에 매달린 시안이가 꼭대기의 보물 상자를 향해 올라가는 그림" draggable="false">
+      </picture>
+      <div class="title-tools">
+        <button class="pill-link" type="button" data-install-trigger hidden>앱 설치</button>
+        <button class="pill-link" type="button" data-sound>소리 끄기</button>
+      </div>
+      <div class="title-main">
+        <h1 id="gameTitle" class="logo"><span class="logo-small">주안이와 시안이</span><span class="logo-big">나무 오르기</span><span class="logo-tag">시험판</span></h1>
+        <div class="title-bottom">
+          <p id="loading" class="loading" role="status">그림 불러오는 중…</p>
+          <div id="modeButtons" class="mode-buttons" hidden>
+            <button id="duoButton" class="mode-button duo" type="button"><strong>둘이서</strong><span>화면을 나눠서 대결</span></button>
+            <button id="cpuButton" class="mode-button solo" type="button"><strong>컴퓨터와</strong><span>혼자서 대결</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="title-links">
+        <a class="copyright" href="mailto:usesang+code@gmail.com" aria-label="usesang에게 이메일 보내기">©usesang</a>
+        <a class="pill-link" href="../../">← 모음집</a>
+      </div>
+    </section>
+
+    <section id="setup" class="card-screen" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+      <div class="card">
+        <h2 id="setupTitle">누구로 할까요?</h2>
+        <div id="heroes" class="heroes" role="radiogroup" aria-label="내 캐릭터">
+          <button type="button" role="radio" data-hero="0"><canvas width="220" height="240" aria-hidden="true"></canvas>주안이</button>
+          <button type="button" role="radio" data-hero="1"><canvas width="220" height="240" aria-hidden="true"></canvas>시안이</button>
+        </div>
+        <div id="levels" class="levels" role="radiogroup" aria-label="컴퓨터 실력">
+          <button type="button" role="radio" data-level="easy">쉬움</button>
+          <button type="button" role="radio" data-level="normal">보통</button>
+          <button type="button" role="radio" data-level="hard">어려움</button>
+        </div>
+        <div class="setup-go"><div class="card-links"><button id="setupBack" type="button">← 처음으로</button></div><button id="setupGo" class="main-button" type="button">출발!</button></div>
+      </div>
+    </section>
+
+    <section id="card" class="card-screen" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden>
+      <div class="card">
+        <canvas id="cardArt" class="card-art" width="360" height="300" aria-hidden="true" hidden></canvas>
+        <div class="card-body">
+          <h2 id="cardTitle"></h2>
+          <p id="cardText"></p>
+          <div id="settings" class="settings">
+            <label>버튼 크기<input id="padSize" type="range" min="80" max="140" step="5"></label>
+            <label>버튼 진하기<input id="padShade" type="range" min="40" max="100" step="5"></label>
+          </div>
+          <button id="cardMain" class="main-button" type="button"></button>
+          <div class="card-links">
+            <button id="cardRestart" type="button">처음부터</button>
+            <button type="button" data-sound>소리 끄기</button>
+            <button id="cardTitleButton" type="button">그만하기</button>
+            <a href="../../">모음집</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="turn" class="rotate-prompt" aria-label="가로 화면 안내" hidden>
+      <div>
+        <div class="rotate-phone" aria-hidden="true"></div>
+        <h2>가로로 돌려주세요</h2>
+        <p>둘이서 할 때는 화면을 반으로 나눠요.<br>화면이 돌아가지 않으면 회전 잠금을 풀어 주세요.</p>
+        <button id="turnSolo" class="pill-link" type="button">혼자 컴퓨터와 하기</button>
+        <button id="turnBack" class="pill-link" type="button">← 처음으로</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="atlas.js" defer></script>
+  <script src="sim.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="../../install.js" defer></script>
+</body>
+</html>
