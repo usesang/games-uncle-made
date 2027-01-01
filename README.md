@@ -8,7 +8,7 @@
 - 첫 번째 게임: `games/dinosaur-rescue/index.html` (공룡알 대소동)
 - 두 번째 게임: `games/egg-catch/index.html` (받아라! 공룡알, 다섯 스테이지)
 - 세 번째 게임: `games/statue-game/index.html` (무궁화 꽃이 피었습니다, 시험판)
-- 네 번째 게임: `games/tree-climb/index.html` (나무 오르기, 시험판)
+- 네 번째 게임: `games/tree-climb/index.html` (나무 오르기, 다섯 스테이지, 시험판)
 
 ## 로컬 실행
 

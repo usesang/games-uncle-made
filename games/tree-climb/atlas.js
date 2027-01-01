@@ -1,7 +1,8 @@
 // 그림 시트에서 각 그림이 있는 자리. ppm은 1m가 몇 화소인지, ax와 ay는 기준점이다.
 // 아이의 기준점은 목, 상자는 바닥 한가운데, 나뭇가지는 나무에 붙는 쪽, 나머지는 한가운데다.
+// sheet: 1은 2단계부터 쓰는 둘째 시트다.
 window.TREE_CLIMB_ATLAS = {
-  image: 'assets/atlas.webp',
+  images: ['assets/atlas.webp', 'assets/atlas-more.webp'],
   frames: {
     'juan-climb0': { x: 160, y: 2, w: 149, h: 337, ax: 52.2, ay: 104.4, ppm: 132 },
     'juan-climb1': { x: 313, y: 2, w: 150, h: 334, ax: 84, ay: 103.7, ppm: 132 },
@@ -27,5 +28,21 @@ window.TREE_CLIMB_ATLAS = {
     'chestOpen': { x: 1767, y: 2, w: 270, h: 292, ax: 135, ay: 291.9, ppm: 150 },
     'branch0': { x: 1460, y: 351, w: 330, h: 218, ax: 0, ay: 135.3, ppm: 150 },
     'branch1': { x: 2, y: 640, w: 330, h: 213, ax: 0, ay: 131.9, ppm: 150 },
+    'snail': { sheet: 1, x: 1164, y: 358, w: 210, h: 162, ax: 105, ay: 80.8, ppm: 150 },
+    'toadstool': { sheet: 1, x: 760, y: 358, w: 204, h: 185, ax: 102, ay: 92.7, ppm: 150 },
+    'ember': { sheet: 1, x: 201, y: 358, w: 180, h: 191, ax: 90, ay: 95.7, ppm: 150 },
+    'fireflower': { sheet: 1, x: 2, y: 358, w: 195, h: 193, ax: 97.5, ay: 96.7, ppm: 150 },
+    'crystal': { sheet: 1, x: 871, y: 2, w: 213, h: 201, ax: 106.5, ay: 100.7, ppm: 150 },
+    'bat': { sheet: 1, x: 1088, y: 2, w: 183, h: 199, ax: 91.5, ay: 99.3, ppm: 150 },
+    'owl': { sheet: 1, x: 968, y: 358, w: 192, h: 174, ax: 96, ay: 86.9, ppm: 150 },
+    'moonflower': { sheet: 1, x: 561, y: 358, w: 195, h: 186, ax: 97.5, ay: 93.1, ppm: 150 },
+    'branch2': { sheet: 1, x: 2, y: 555, w: 345, h: 155, ax: 10.3, ay: 102.1, ppm: 150 },
+    'branch3': { sheet: 1, x: 700, y: 555, w: 345, h: 150, ax: 10.3, ay: 99.2, ppm: 150 },
+    'branch4': { sheet: 1, x: 351, y: 555, w: 345, h: 152, ax: 10.3, ay: 100.3, ppm: 150 },
+    'branch5': { sheet: 1, x: 1049, y: 555, w: 345, h: 150, ax: 10.3, ay: 98.7, ppm: 150 },
+    'ptero0': { sheet: 1, x: 2, y: 2, w: 345, h: 352, ax: 172.5, ay: 176, ppm: 150 },
+    'ptero1': { sheet: 1, x: 351, y: 2, w: 369, h: 275, ax: 184.5, ay: 137.4, ppm: 150 },
+    'rock': { sheet: 1, x: 385, y: 358, w: 172, h: 190, ax: 86.2, ay: 94.8, ppm: 150 },
+    'icicle': { sheet: 1, x: 724, y: 2, w: 143, h: 235, ax: 71.3, ay: 117.5, ppm: 150 },
   },
 };

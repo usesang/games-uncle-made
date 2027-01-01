@@ -110,6 +110,8 @@ window.createTreeClimbAudio = () => {
     },
     landed() { tone({ from: 150, to: 62, length: 0.18, level: 0.34 }); hiss({ type: 'lowpass', from: 900, to: 200, length: 0.16, level: 0.2 }); },
     ready() { [783.99, 1046.5, 1318.5].forEach((freq, i) => { wood(freq, i * 0.07, 0.26); tone({ from: freq * 2, at: i * 0.07, length: 0.3, level: 0.04 }); }); },
+    warn() { for (const at of [0, 0.16]) tone({ from: 988, to: 880, at, length: 0.11, type: 'square', level: 0.1, lowpass: 2600 }); },
+    skid() { hiss({ type: 'highpass', from: 4200, to: 2400, length: 0.26, level: 0.1, attack: 0.03 }); tone({ from: 1500, to: 900, length: 0.22, level: 0.05 }); },
     fly() {
       hiss({ from: 380, to: 2600, length: 0.6, level: 0.26, attack: 0.04 });
       tone({ from: 330, to: 990, length: 0.5, type: 'triangle', level: 0.24 });

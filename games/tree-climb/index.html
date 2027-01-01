@@ -50,6 +50,14 @@
       </div>
     </section>
 
+    <section id="mapScreen" class="map-screen" aria-labelledby="mapTitle" inert>
+      <h2 id="mapTitle">어느 나무에 오를까요?</h2>
+      <div id="mapList" class="map-list"></div>
+      <button id="mapBack" class="pill-link" type="button">← 처음 화면</button>
+    </section>
+    <p id="wait" class="loading wait" role="status" hidden></p>
+    <div id="intro" class="intro" role="status" hidden><strong id="introTitle"></strong><span id="introTip"></span></div>
+
     <section id="setup" class="card-screen" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
       <div class="card">
         <h2 id="setupTitle">누구로 할까요?</h2>
@@ -62,7 +70,7 @@
           <button type="button" role="radio" data-level="normal">보통</button>
           <button type="button" role="radio" data-level="hard">어려움</button>
         </div>
-        <div class="setup-go"><div class="card-links"><button id="setupBack" type="button">← 처음으로</button></div><button id="setupGo" class="main-button" type="button">출발!</button></div>
+        <div class="setup-go"><div class="card-links"><button id="setupBack" type="button">← 처음으로</button></div><button id="setupGo" class="main-button" type="button">나무 고르기</button></div>
       </div>
     </section>
 
@@ -70,6 +78,7 @@
       <div class="card">
         <canvas id="cardArt" class="card-art" width="360" height="300" aria-hidden="true" hidden></canvas>
         <div class="card-body">
+          <div id="stars" class="stars" role="img" aria-label="" hidden></div>
           <h2 id="cardTitle"></h2>
           <p id="cardText"></p>
           <div id="settings" class="settings">
@@ -78,9 +87,9 @@
           </div>
           <button id="cardMain" class="main-button" type="button"></button>
           <div class="card-links">
-            <button id="cardRestart" type="button">처음부터</button>
+            <button id="cardRestart" type="button">이 단계 다시</button>
             <button type="button" data-sound>소리 끄기</button>
-            <button id="cardTitleButton" type="button">그만하기</button>
+            <button id="cardMapButton" type="button">지도</button>
             <a href="../../">모음집</a>
           </div>
         </div>
@@ -93,7 +102,7 @@
         <h2>가로로 돌려주세요</h2>
         <p>둘이서 할 때는 화면을 반으로 나눠요.<br>화면이 돌아가지 않으면 회전 잠금을 풀어 주세요.</p>
         <button id="turnSolo" class="pill-link" type="button">혼자 컴퓨터와 하기</button>
-        <button id="turnBack" class="pill-link" type="button">← 처음으로</button>
+        <button id="turnBack" class="pill-link" type="button">← 지도</button>
       </div>
     </section>
   </main>
